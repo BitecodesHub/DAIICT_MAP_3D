@@ -1,0 +1,35 @@
+{
+  "name": "daiict-3d",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "test": "node --test scripts/*.test.js",
+    "build": "vite build && node scripts/pack-release.mjs",
+    "preview": "vite preview",
+    "start": "node server/start.js",
+    "test:browser": "npm run build && node scripts/browser.mjs",
+    "test:walkthrough": "node scripts/walkthrough.mjs",
+    "test:compat": "npm run build && node scripts/compat.mjs",
+    "test:public": "node scripts/public.mjs",
+    "test:tls": "node scripts/tls.mjs",
+    "test:soak": "node scripts/soak.mjs",
+    "test:release": "npm test && npm run test:walkthrough && npm run test:browser && node scripts/compat.mjs && node scripts/rooms-load.mjs",
+    "test:startup": "node scripts/startup.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "^5.2.0",
+    "@fontsource-variable/outfit": "^5.3.1",
+    "@fontsource/caveat": "^5.3.1",
+    "lucide": "^1.94.0",
+    "sirv": "^3.0.2",
+    "three": "^0.187.0",
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "axe-core": "^4.14.1",
+    "playwright-core": "^1.66.1",
+    "vite": "^8.4.4"
+  }
+}

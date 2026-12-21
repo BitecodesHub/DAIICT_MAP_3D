@@ -1,0 +1,3 @@
+{$CAMPUS_HOST} {
+	import proxy.caddy
+}
