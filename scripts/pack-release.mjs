@@ -11,7 +11,7 @@ const required = [
   'credits.txt',
   'surfaces/sky.webp',
   'surfaces/garden.webp',
-  'surfaces/gate-reference.png',
+  'surfaces/gate-reference.webp',
   'people/carlos.glb',
   'people/motion.json',
   'people/motion.bin',

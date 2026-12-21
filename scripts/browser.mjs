@@ -48,8 +48,17 @@ try {
   await recovery.goto(base)
   await recovery.click('#loader button')
   await recovery.waitForSelector('.enter:enabled')
+  let motionRequests = 0
+  await recovery.route('**/people/motion.bin', async (route) => {
+    if (++motionRequests === 1) await route.abort('connectionreset')
+    else await route.continue()
+  })
+  await recovery.reload()
+  await recovery.waitForSelector('.enter:enabled')
+  assert.equal(motionRequests, 2)
+  await recovery.unroute('**/people/motion.bin')
   let images = 0
-  await recovery.route('**/surfaces/gate-reference.png', async (route) => {
+  await recovery.route('**/surfaces/gate-reference.webp', async (route) => {
     if (++images <= 2) await route.abort()
     else await route.continue()
   })
@@ -59,7 +68,7 @@ try {
   await recovery.waitForFunction(() =>
     performance
       .getEntriesByType('resource')
-      .some((r) => r.name.endsWith('/gate-reference.png') && r.decodedBodySize > 0),
+      .some((r) => r.name.endsWith('/gate-reference.webp') && r.decodedBodySize > 0),
   )
   assert.equal(images, 3)
   let rigRequests = 0

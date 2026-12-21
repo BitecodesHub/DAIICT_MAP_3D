@@ -10,6 +10,15 @@ let raw = 0,
   packed = 0
 for (const file of await readdir('artwork')) {
   const path = 'artwork/' + file
+  if (file === 'gate-reference.png') {
+    // Match facade() UVs. Keep a margin for filtered texture samples.
+    const target = out + 'gate-reference.webp'
+    execFileSync('cwebp', [
+      '-quiet', '-lossless', '-crop', '0', '264', '1200', '240', path, '-o', target,
+    ])
+    console.log('Gate texture (bytes)', (await stat(path)).size, '→', (await stat(target)).size)
+    continue
+  }
   if (!file.endsWith('.jpg') && !file.endsWith('.hdr')) continue
   raw += (await stat(path)).size
   const target = out + file.split('.')[0] + '.webp'

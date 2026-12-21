@@ -7,9 +7,11 @@ import { footZ, roadHalfWidth, gateController } from './gate.js'
 // Sample the supplied front elevation directly on the sign, pitched tiles
 // and individual masonry bays. Keep structures and moving parts in 3D.
 function facade(scene) {
-  const texture = surfaceImage('/surfaces/gate-reference.png')
+  const texture = surfaceImage('/surfaces/gate-reference.webp')
   texture.colorSpace = T.SRGBColorSpace
   texture.anisotropy = 8
+  // The lossless texture spans rows 264–503 of the 1200 × 650 reference.
+  const v = (row) => 1 - (row - 264) / 240
   const surfaces = []
   function panel(x, y, z, w, h, left, top, right, bottom) {
     const plane = new T.PlaneGeometry(w, h).rotateY(Math.PI / 2).translate(x, y, z)
@@ -18,7 +20,7 @@ function facade(scene) {
       uv.setXY(
         i,
         (left + uv.getX(i) * (right - left)) / 1200,
-        1 - (bottom + uv.getY(i) * (top - bottom)) / 650,
+        v(bottom + uv.getY(i) * (top - bottom)),
       )
     surfaces.push(plane.toNonIndexed())
   }
@@ -38,7 +40,7 @@ function facade(scene) {
       face.setAttribute(
         'uv',
         new T.Float32BufferAttribute(
-          [159 / 1200, 1 - 324 / 650, 411 / 1200, 1 - 324 / 650, 325 / 1200, 1 - 283 / 650],
+          [159 / 1200, v(324), 411 / 1200, v(324), 325 / 1200, v(283)],
           2,
         ),
       )

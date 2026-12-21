@@ -42,7 +42,7 @@ npm run test:release
 npm audit
 ```
 
-For extended checks after a build, run `npm run test:soak` and `npm run test:tls` (the latter requires Caddy and OpenSSL). Use `npm run test:walkthrough` to check the generated campus and `node scripts/rooms-load.mjs` after a build to check multiplayer delivery on loopback.
+To measure cold mobile startup on a simulated 10 Mbps connection after a build, run `npm run test:startup`. For extended checks, run `npm run test:soak` and `npm run test:tls` (the latter requires Caddy and OpenSSL). Use `npm run test:walkthrough` to check the generated campus and `node scripts/rooms-load.mjs` after a build to check multiplayer delivery on loopback.
 
 Run `npm test` for geometry, walking, motion, queue, order, quality and room protocol checks. Run `npm run test:browser` with Chrome installed to build and exercise the production server in two isolated browser contexts using synthetic microphone inputs. The browser script uses a temporary loopback port.
 

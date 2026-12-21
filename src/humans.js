@@ -54,10 +54,18 @@ async function load(name, retry = true) {
   }
 }
 export async function preloadPeople() {
-  async function fetchMotion(file, format) {
-    const response = await fetch('/people/' + file)
-    if (!response.ok) throw Error('Could not load ' + file)
-    return response[format]()
+  async function fetchMotion(file, format, retry = true) {
+    try {
+      const response = await fetch('/people/' + file)
+      if (!response.ok) throw Error('Could not load ' + file)
+      return await response[format]()
+    } catch (error) {
+      // Network changes can interrupt fetch or reading the response body.
+      // Retry just that file. HTTP and decode errors keep the visible retry UI.
+      if (!retry || !(error instanceof TypeError)) throw error
+      await new Promise((resolve) => setTimeout(resolve, 750))
+      return fetchMotion(file, format, false)
+    }
   }
   const data = Promise.all([
     fetchMotion('motion.json', 'json'),
