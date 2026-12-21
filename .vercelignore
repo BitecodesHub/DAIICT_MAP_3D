@@ -1,0 +1,13 @@
+.git
+.env*
+*.pem
+*.key
+release
+deploy
+dist
+docs
+.ruff_cache
+**/__pycache__
+node_modules
+*.md
+artwork

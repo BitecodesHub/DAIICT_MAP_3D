@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#96d5ff" />
+    <link rel="icon" href="/favicon.svg" />
+    <link rel="preload" as="image" href="/surfaces/pond.webp" />
+    <link rel="preload" as="fetch" href="/people/carlos.glb" crossorigin />
+    <link rel="preload" as="fetch" href="/people/motion.bin" crossorigin />
+    <title>DAIICT Map (by Bitecodes)</title>
+    <link rel="stylesheet" href="/src/style.css" />
+    <script type="module" src="/src/startup.js"></script>
+  </head>
+  <body>
+    <canvas
+      id="world"
+      role="region"
+      hidden
+      aria-label="3D campus. Use WASD to move, M for the map or ? for controls."
+      tabindex="0"
+    ></canvas>
+    <section id="welcome" aria-label="Campus tour home">
+      <header>
+        <div class="brand"><i data-lucide="map"></i> Campus Tour</div>
+        <div class="actions">
+          <button id="audio" aria-label="Toggle campus sounds" title="Campus sounds">
+            <i data-lucide="volume-2"></i><i data-lucide="volume-x"></i>
+          </button>
+          <button id="guide" aria-label="Controls" title="Controls">
+            <i data-lucide="circle-help"></i>
+          </button>
+        </div>
+      </header>
+      <article>
+        <div class="kicker"><i data-lucide="map-pin"></i> Gandhinagar, Gujarat</div>
+        <h1>
+          DAIICT
+          <em
+            >Map<svg viewBox="0 0 216 24" aria-hidden="true">
+              <path d="M3 22Q68 -6 208 5Q218 8 204 10Q72 8 5 24Z" /></svg
+          ></em>
+        </h1>
+        <small class="byline">(by Bitecodes)</small>
+        <p>Explore Dhirubhai Ambani University in 3D</p>
+        <div class="start">
+          <button type="submit" disabled form="entry" class="enter">
+            Enter campus <i data-lucide="arrow-right"></i>
+          </button>
+          <button id="custom"><i data-lucide="user-round-pen"></i> <span>Customize</span></button>
+        </div>
+      </article>
+      <footer>
+        <span><i data-lucide="clock-3"></i><time></time> IST</span>
+      </footer>
+    </section>
+    <main id="hud" hidden>
+      <div class="profile panel">
+        <button id="home" aria-label="Home" title="Return to home"><i data-lucide="house"></i></button>
+        <div><strong id="who"></strong><small id="batch"></small></div>
+      </div>
+      <div class="tools panel">
+        <button
+          id="perspective"
+          aria-label="Switch to 1st person"
+          title="Change perspective (F)"
+          aria-pressed="false"
+        >
+          <i data-lucide="scan-eye"></i><span>1st person</span>
+        </button>
+        <time></time>
+        <button id="friends" aria-label="Multiplayer" title="Explore together (P)" aria-pressed="false">
+          <i data-lucide="users-round"></i><span id="memberCount" hidden></span>
+        </button>
+        <button id="help" title="Controls (?)" aria-label="Controls">
+          <i data-lucide="keyboard"></i>
+        </button>
+        <button id="settings" title="Settings" aria-label="Settings">
+          <i data-lucide="settings-2"></i>
+        </button>
+      </div>
+      <button id="meal" class="panel" hidden>
+        <i data-lucide="utensils"></i><span aria-live="polite"></span>
+      </button>
+      <button id="talk" hidden>
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <path d="M5 18a8 8 0 0 1-3-6c0-5 4-9 10-9s10 4 10 9-4 8-10 8q-2 0-4-.6L3 21Z" />
+          <path d="M7 10h10M7 14h6" /></svg
+        ><span></span><kbd aria-hidden="true" data-key="T"></kbd>
+      </button>
+      <div id="directions" aria-label="Walking directions" role="region" class="panel" hidden>
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="#0079d5" aria-hidden="true">
+          <path d="M12 1 22 22 12 17 2 22Z" />
+        </svg>
+        <div><b></b><small></small></div>
+        <button aria-label="Stop directions"><i data-lucide="x"></i></button>
+      </div>
+      <div id="label"></div>
+      <div class="info panel">
+        <div class="place">
+          <i data-lucide="map-pin"></i>
+          <div><strong id="place"></strong><small id="count"></small></div>
+        </div>
+        <div class="status">
+          <span id="mode">Still</span><span><b id="speed">0</b> km/h</span>
+        </div>
+      </div>
+      <div class="dock panel">
+        <button
+          id="cycle"
+          aria-label="Cycle"
+          aria-keyshortcuts="C"
+          title="Cycle (C)"
+          aria-pressed="false"
+        >
+          <i data-lucide="bike"></i><span>Cycle</span><kbd aria-hidden="true" data-key="C"></kbd>
+        </button>
+        <button
+          id="scooter"
+          aria-label="Scooter"
+          aria-keyshortcuts="V"
+          title="Scooter (V)"
+          aria-pressed="false"
+        >
+          <i data-lucide="motorbike"></i><span>Scooter</span><kbd aria-hidden="true" data-key="V"></kbd>
+        </button>
+        <span id="location"></span>
+        <button
+          id="radio"
+          aria-label="Radio"
+          aria-keyshortcuts="R"
+          title="Radio (R)"
+          aria-pressed="false"
+        >
+          <i data-lucide="radio"></i><span>Radio</span><kbd aria-hidden="true" data-key="R"></kbd>
+        </button>
+      </div>
+      <button id="door" hidden>
+        <i data-lucide="door-open"></i><i data-lucide="utensils"></i><span></span
+        ><kbd aria-hidden="true" data-key="E"></kbd>
+      </button>
+      <button id="mini" class="panel" aria-keyshortcuts="M">
+        <canvas aria-hidden="true" width="480" height="400"></canvas><b aria-hidden="true">N ↑</b
+        ><span><i data-lucide="map"></i> Campus map <kbd aria-hidden="true">M</kbd></span>
+      </button>
+      <div id="stick"><div></div></div>
+    </main>
+    <dialog id="modal" aria-labelledby="panelTitle">
+      <header>
+        <h2 id="panelTitle"></h2>
+        <button id="close" aria-label="Close"><i data-lucide="x"></i></button>
+      </header>
+      <section id="conversation" hidden>
+        <small id="role"></small>
+        <p id="reply"></p>
+        <div id="topics"></div>
+      </section>
+      <section id="multiplayer" hidden>
+        <div id="offline">
+          <p>
+            Invite up to five friends. Your name, outfit and location in the simulator are shared with
+            people in your room.
+          </p>
+          <button id="create" class="primary">Create a room</button>
+          <form id="joinRoom">
+            <input
+              id="code"
+              placeholder="Room code"
+              aria-label="Room code"
+              required
+              minlength="10"
+              maxlength="10"
+              pattern="[a-fA-F0-9]{10}"
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <button id="join">Join</button>
+          </form>
+        </div>
+        <div id="online" hidden>
+          <small>Share this code with friends</small>
+          <div class="invite">
+            <strong id="invite"></strong><button id="copy"><i data-lucide="copy"></i>Copy</button>
+          </div>
+          <ul id="members"></ul>
+          <p>
+            Voice is off by default. Only friends within 16 m in the same area can speak together. Direct
+            voice connections can reveal your network address to them.
+          </p>
+          <button id="mic" aria-pressed="false">
+            <i data-lucide="mic"></i><span>Enable nearby voice</span>
+          </button>
+          <small id="voiceNotice" role="status"></small>
+          <button id="leave">Leave room</button>
+        </div>
+        <p id="liveStatus" role="status"></p>
+      </section>
+      <section id="appearance" hidden>
+        <form id="entry">
+          <div class="identity">
+            <label
+              >Your name<input id="name" autocomplete="given-name" maxlength="24" placeholder="Fresher"
+            /></label>
+            <label>Class of<select id="year"></select></label>
+          </div>
+          <div id="look"></div>
+          <p>Hostel wing</p>
+          <div id="wings" role="group" aria-label="Hostel wing"></div>
+          <button type="submit" disabled class="primary">
+            Enter campus <i data-lucide="arrow-right"></i>
+          </button>
+        </form>
+      </section>
+      <section id="atlas" hidden>
+        <figure class="mapPane">
+          <canvas
+            width="840"
+            height="1200"
+            tabindex="0"
+            role="img"
+            aria-label="Campus map. Zoom with the buttons, then drag or use the arrow keys to pan. Select places from the list for keyboard access."
+          ></canvas>
+          <div class="mapTools">
+            <button id="mapIn" aria-label="Zoom in" title="Zoom in">+</button>
+            <button id="mapOut" aria-label="Zoom out" title="Zoom out">−</button>
+            <button id="mapFit" aria-label="Show full campus" title="Show full campus">
+              <i data-lucide="scan-eye"></i>
+            </button>
+          </div>
+        </figure>
+        <div>
+          <p>
+            Select a place to visit, Walk for directions or Enter to go inside. Zoom in for doors. Path
+            endpoints suggest possible entrances. Interiors and planting are estimates. People are
+            fictional.
+          </p>
+          <input
+            id="search"
+            type="search"
+            placeholder="Find a building, stall or landmark"
+            aria-label="Find a place"
+          />
+          <div id="places"></div>
+          <div id="mapNotes" hidden></div>
+          <small class="attribution"
+            ><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener"
+              >© OpenStreetMap contributors</a
+            >
+            · <a href="/credits.txt" target="_blank" rel="noopener">Sources</a></small
+          >
+          <small id="emptyPlaces" role="status" hidden
+            >No matching places. Try a building name or stall.</small
+          >
+        </div>
+      </section>
+      <section id="controls" hidden>
+        <p>Use the arrows, WASD or the joystick. Your view follows your turns.</p>
+        <dl>
+          <dt>Walk forward or back</dt>
+          <dd>W / S</dd>
+          <dt>Turn left or right</dt>
+          <dd>A / D</dd>
+          <dt>Step sideways</dt>
+          <dd>Z / X</dd>
+          <dt>Look up, level or down</dt>
+          <dd>I / J / K</dd>
+          <dt>Run</dt>
+          <dd>Shift</dd>
+          <dt>Enter, exit, sit or stand</dt>
+          <dd>E</dd>
+          <dt>Talk or end conversation</dt>
+          <dd>T</dd>
+          <dt>Choose a reply</dt>
+          <dd>1 – 5</dd>
+          <dt>Explore together</dt>
+          <dd>P</dd>
+          <dt>Campus map</dt>
+          <dd>M</dd>
+          <dt>First or third person</dt>
+          <dd>F</dd>
+          <dt>Cycle or scooter</dt>
+          <dd>C / V</dd>
+          <dt>Radio</dt>
+          <dd>R</dd>
+        </dl>
+        <p>
+          Drag to look around. Scroll, pinch or use + and − to zoom in third person. Walk through the
+          sliding doors to enter rooms. Follow the stair signs and turn at the landing. Approach a chair
+          to sit, or return to the ground floor to exit.
+        </p>
+      </section>
+      <section id="options" hidden>
+        <label
+          >Lighting<select id="lighting">
+            <option value="auto">Campus time (IST)</option>
+            <option value="day">Day</option>
+            <option value="sunset">Golden hour</option>
+            <option value="night">Night</option>
+          </select></label
+        >
+        <label
+          >Graphics<select id="quality">
+            <option value="auto">Adaptive</option>
+            <option value="high">High detail</option>
+            <option value="medium">Balanced</option>
+            <option value="low">Battery saver</option>
+          </select></label
+        >
+        <label>Campus sounds<input type="checkbox" id="ambience" checked /></label>
+        <label>Shadows<input type="checkbox" id="shadows" checked /></label>
+        <label>Reduce camera motion<input type="checkbox" id="calm" /></label>
+        <label>Place labels<input type="checkbox" id="names" checked /></label>
+        <button id="reset" class="primary"><i data-lucide="locate-fixed"></i>Return to Main Gate</button>
+        <a href="/credits.txt" target="_blank" rel="noopener">Map and asset credits</a>
+      </section>
+    </dialog>
+    <button id="assetNotice" hidden>Some textures could not load. Retry</button>
+    <div id="loader" role="status"><progress aria-label="Loading campus"></progress></div>
+  </body>
+</html>
