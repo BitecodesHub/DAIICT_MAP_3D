@@ -34,6 +34,10 @@ From the source checkout, install dependencies with npm ci, install Chrome and r
 | Room server | Ten local rooms of six clients each received all 18,000 expected peer pose deliveries over 60 updates per sender. Health probes succeeded. This is a short loopback test. |
 | Packaging | Verified motion decoding, model headers, required textures, HTTP headers, cache revalidation, compression and a clean dependency audit. Eligible compressed resources total about 817 KiB in Brotli, down from 2,104 KiB. Other assets are additional. |
 
+### Cold start on a shaped connection
+
+Run `npm run test:startup` after building. Desktop Chrome emulates a 390 × 844 touch viewport, 10 Mbps down, 5 Mbps up, 85 ms latency and reduced motion against the local server. The previous build enabled entry at 5.23 s and displayed the gate HUD at 7.02 s. Two optimized runs enabled entry at 3.67–3.68 s and displayed the gate HUD at 4.33–4.40 s. Resource transfers through network idle fell from 26,504 KiB to 18,959 KiB. The test checks for duplicate critical transfers and a 20 MiB budget. Actual devices, CDN paths and interaction timing will vary.
+
 The texture pack decreased from 17,242 to 7,571 KiB at the original dimensions. A separate instrumented Chrome run at 1280 × 720 on High sampled about 60 frame callbacks per second over short 30-frame windows. After three Resource Centre round trips, the last two gate samples both showed 278 geometries, 580 textures and 70 programs. This measures local renderer counters. Sustained frame pacing, GPU memory use and thermal limits on phones remain unverified.
 
 ## Accuracy and remaining release decisions

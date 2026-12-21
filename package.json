@@ -15,7 +15,8 @@
     "test:public": "node scripts/public.mjs",
     "test:tls": "node scripts/tls.mjs",
     "test:soak": "node scripts/soak.mjs",
-    "test:release": "npm test && npm run test:walkthrough && npm run test:browser && node scripts/compat.mjs && node scripts/rooms-load.mjs"
+    "test:release": "npm test && npm run test:walkthrough && npm run test:browser && node scripts/compat.mjs && node scripts/rooms-load.mjs",
+    "test:startup": "node scripts/startup.mjs"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.2.0",
