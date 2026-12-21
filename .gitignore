@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.DS_Store
+release/
+.vercel/
+.ruff_cache/
+__pycache__/
+*.pyc
+.env
+.env.*
+*.pem
+*.key
