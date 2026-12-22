@@ -38,6 +38,28 @@ try {
   assert.equal(await unsupported.isEnabled('.enter'), false)
   await unsupported.close()
 
+  // A temporarily missing deployment chunk recovers automatically. A
+  // persistent failure must stop after one reload and offer manual retry.
+  for (const persistent of [false, true]) {
+    const publish = await browser.newPage()
+    let visits = 0
+    publish.on('request', (request) => {
+      if (request.isNavigationRequest()) visits++
+    })
+    await publish.route('**/assets/campus-data-*.js', (route) =>
+      persistent || visits === 1 ? route.fulfill({ status: 404, body: 'missing' }) : route.continue(),
+    )
+    await publish.goto(base, { waitUntil: 'domcontentloaded' })
+    await publish.waitForSelector(persistent ? '#loader button' : '.enter:enabled', { timeout: 12000 })
+    assert.equal(visits, 2)
+    if (persistent) {
+      await publish.unroute('**/assets/campus-data-*.js')
+      await publish.click('#loader button')
+      await publish.waitForSelector('.enter:enabled')
+      assert.equal(visits, 3)
+    }
+    await publish.close()
+  }
   const recovery = await browser.newPage()
   recovery.on('pageerror', (e) => errors.push(e.message))
   await recovery.route(

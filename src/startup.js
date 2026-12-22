@@ -32,6 +32,26 @@ world.addEventListener('webglcontextrestored', () => {
   loader.replaceChildren(progress)
   refresh()
 })
+// A publishing edge may briefly serve HTML before all of its hashed chunks.
+// A rejected module is cached by the document, so retry with a fresh document
+// once per tab. Never reload a running session or loop on a persistent error.
+const chunkRetry = 'campus-module-retry'
+let preloadFailed = false
+function onPreloadError() {
+  preloadFailed = true
+}
+function retryChunk() {
+  if (!preloadFailed || ready || !navigator.onLine) return false
+  try {
+    if (sessionStorage.getItem(chunkRetry)) return false
+    sessionStorage.setItem(chunkRetry, '1')
+  } catch {
+    return false
+  }
+  loader.textContent = 'Reconnecting to campus…'
+  setTimeout(() => location.reload(), 1500)
+  return true
+}
 async function start() {
   if (
     !world.getContext('webgl2', { antialias: true, powerPreference: 'high-performance', alpha: true })
@@ -39,7 +59,15 @@ async function start() {
     failed('WebGL 2 is unavailable. Check hardware acceleration')
     return
   }
-  const { charactersReady } = await import('./main.js')
+  window.addEventListener('vite:preloadError', onPreloadError)
+  const { charactersReady } = await import('./main.js').finally(() => {
+    window.removeEventListener('vite:preloadError', onPreloadError)
+  })
+  try {
+    sessionStorage.removeItem(chunkRetry)
+  } catch {
+    // Storage is optional.
+  }
   await charactersReady
   ready = true
   refresh()
@@ -49,6 +77,7 @@ const timer = setTimeout(() => {
 }, 45000)
 start()
   .catch((error) => {
+    if (retryChunk()) return
     console.error('Campus loading failed', error)
     loadingError = 'Campus loading failed'
     failed(loadingError)

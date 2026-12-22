@@ -292,7 +292,7 @@ export function pedestrians(scene, occupied, trunks, posts) {
   // Vendors stand behind the counter, outside the pedestrian collision layer.
   const vendors = new Map(
     outlets.map((outlet, i) => {
-      const [x, z] = at(outlet, outlet.kind === 'nescafe' || outlet.kind === 'coffee' ? -0.72 : 0, 0.736)
+      const [x, z] = outlet.vendor
       return [
         outlet,
         { ...identity(330 + i, 'vendor'), x, z, y: 0.106, yaw: outlet.yaw + Math.PI, outlet },

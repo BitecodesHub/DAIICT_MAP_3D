@@ -99,7 +99,8 @@ function stall(wall, along, width, name, menu, kind, number) {
   const [a, b, c, d] = wall
   const yaw = Math.atan2(d - b, a - c)
   const [x, z] = at({ x: a, z: b, yaw }, -along, 0)
-  const site = { x, z, yaw, width, name, menu, kind, number }
+  const vendor = at({ x, z, yaw }, kind === 'nescafe' || kind === 'coffee' ? -0.72 : 0, 0.736)
+  const site = { x, z, yaw, width, name, menu, kind, number, vendor }
   return { ...site, arrival: at(site, kind === 'south' ? -0.51 : 0, 2.65) }
 }
 const footprint = data.buildings.find((b) => b.name === 'Cafeteria Building').pts
@@ -220,6 +221,9 @@ export const courtDestinations = [
   },
   ...outlets.map((site) => ({
     ...site,
+    // Frame the vendor even on narrow touch screens. Keep the physical
+    // counter orientation unchanged for ordering, queueing and collisions.
+    yaw: Math.atan2(site.arrival[0] - site.vendor[0], site.arrival[1] - site.vendor[1]),
     name: site.number && site.number < 4 ? 'Food Court ' + site.number + ' · ' + site.name : site.name,
     tags: [
       'canteen',

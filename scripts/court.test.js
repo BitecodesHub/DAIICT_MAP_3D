@@ -9,6 +9,7 @@ import {
   courtStair,
   counterAt,
   courtPoint,
+  courtDestinations,
   courtPosts,
   fountain,
   huts,
@@ -133,5 +134,15 @@ test('Counter and table placements keep seats clear of the serving ledge', () =>
       )
       assert.ok(terraceBlocked(...seat))
     }
+  }
+})
+
+test('Map arrivals frame the actual server while preserving counter actions', () => {
+  for (const site of outlets) {
+    const dest = courtDestinations.find((s) => s.kind === site.kind)
+    const [x, z] = dest.arrival
+    const [u, v] = site.vendor
+    assert.ok(Math.abs((x - u) * Math.cos(dest.yaw) - (z - v) * Math.sin(dest.yaw)) < 1e-7)
+    assert.equal(counterAt(dest.arrival, dest.yaw), site)
   }
 })
