@@ -1,4 +1,4 @@
-import { inCourt, terrace } from './food.js'
+import { inCourt, terrace, at, tableFrame } from './food.js'
 import { tiers, center, edges, blocked, nearRoad, paths, inside } from './ground.js'
 
 export function thali(add, xx, zz) {
@@ -215,29 +215,36 @@ export function landmarks({ add, box, polygon, sign, scene, bush, posts }) {
         }
       }
     }
-    for (const [a, b] of terrace) {
+    const worldAdd = add
+    for (const table of terrace) {
+      const site = tableFrame(table)
+      function add(type, u, y, v, w, h, d, color) {
+        const [x, z] = at(site, u, v)
+        worldAdd(type, x, y, z, w, h, d, color, site.yaw)
+      }
+      const box = (...args) => add('paint', ...args)
       const frame = '#492f26'
       for (let k = -2; k <= 2; k++)
-        add('wood', a, 0.779, b + 0.165 * k, 2.39, 0.073, 0.161, k % 2 ? '#946443' : '#aa7650')
+        add('wood', 0, 0.779, 0.165 * k, 2.39, 0.073, 0.161, k % 2 ? '#946443' : '#aa7650')
       for (const s of [-1, 1]) {
-        box(a, 0.681, b + s * 0.344, 2.34, 0.103, 0.067, frame)
+        box(0, 0.681, s * 0.344, 2.34, 0.103, 0.067, frame)
         for (const t of [-1, 1]) {
-          box(a + s * 0.98, 0.417, b + t * 0.304, 0.064, 0.674, 0.063, frame)
-          add('disk', a + s * 0.98, 0.817, b + t * 0.337, 0.027, 0.004, 0.027, '#665848')
+          box(s * 0.98, 0.417, t * 0.304, 0.064, 0.674, 0.063, frame)
+          add('disk', s * 0.98, 0.817, t * 0.337, 0.027, 0.004, 0.027, '#665848')
         }
-        box(a + s * 0.98, 0.069, b, 0.083, 0.09, 1.94, frame)
+        box(s * 0.98, 0.069, 0, 0.083, 0.09, 1.94, frame)
         for (const t of [-1, 1]) {
-          box(a + s * 0.98, 0.269, b + t * 0.827, 0.078, 0.428, 0.073, frame)
-          add('wood', a, 0.474, b + s * 0.822 + t * 0.088, 2.38, 0.058, 0.17, '#946344')
+          box(s * 0.98, 0.269, t * 0.827, 0.078, 0.428, 0.073, frame)
+          add('wood', 0, 0.474, s * 0.822 + t * 0.088, 2.38, 0.058, 0.17, '#946344')
         }
-        const xx = a - s * 0.42,
-          zz = b + s * 0.23
+        const xx = -s * 0.42,
+          zz = s * 0.23
         thali(add, xx, zz)
       }
-      add('disk', a, 0.993, b, 0.1, 0.351, 0.1, a < -291 ? '#752d31' : '#245e67')
-      add('disk', a, 1.01, b, 0.103, 0.139, 0.103, '#e5d7b9')
-      for (const y of [0.96, 1.06]) add('disk', a, y, b, 0.105, 0.014, 0.105, '#8c4239')
-      add('disk', a, 1.194, b, 0.064, 0.057, 0.064, steel)
+      add('disk', 0, 0.993, 0, 0.1, 0.351, 0.1, site.x < -291 ? '#752d31' : '#245e67')
+      add('disk', 0, 1.01, 0, 0.103, 0.139, 0.103, '#e5d7b9')
+      for (const y of [0.96, 1.06]) add('disk', 0, y, 0, 0.105, 0.014, 0.105, '#8c4239')
+      add('disk', 0, 1.194, 0, 0.064, 0.057, 0.064, steel)
     }
   }
 

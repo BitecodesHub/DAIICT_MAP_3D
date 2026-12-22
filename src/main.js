@@ -1013,7 +1013,7 @@ function frame(now) {
       camera,
       scene.userData.lit,
     )
-  update(camera)
+  update(camera, renderer)
   if (now - lastUpdate > 90) {
     const door = nearestDoor(position, yaw)
     const nearest = map.draw(position, yaw, door)

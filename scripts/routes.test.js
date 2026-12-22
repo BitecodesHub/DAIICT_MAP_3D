@@ -79,19 +79,20 @@ test('Corridors, upper floors and return flights connect at every enclosed build
   }
 })
 
-import { counters, terrace, terraceSeat, terraceBlocked } from '../src/food.js'
+import { at, tableFrame, counters, terrace, terraceSeat, terraceBlocked } from '../src/food.js'
 import { usesSeat } from '../src/pedestrians.js'
 
 test('Every food court bench offers an empty spot across from a diner', () => {
   assert.equal(counters.length, 7)
   assert.equal(new Set(counters.map(([label]) => label)).size, 7)
-  for (const [a, b] of terrace)
+  for (const table of terrace)
     for (const s of [-1, 1]) {
-      const approach = [a + 0.42 * s, b + 1.48 * s]
+      const frame = tableFrame(table)
+      const approach = at(frame, 0.42 * s, 1.48 * s)
       assert.ok(!blocked(approach) && !terraceBlocked(...approach))
-      const seat = terraceSeat(approach, s > 0 ? 0 : Math.PI)
-      assert.equal(seat.x, a + 0.42 * s)
-      assert.equal(seat.z, b + 0.823 * s)
+      const seat = terraceSeat(approach, frame.yaw + (s > 0 ? 0 : Math.PI))
+      assert.deepEqual([seat.x, seat.z], at(frame, 0.42 * s, 0.823 * s))
+      assert.equal(seat.yaw, frame.yaw + (s > 0 ? 0 : Math.PI))
       assert.ok(terraceBlocked(seat.x, seat.z))
     }
   const door = doors.find((d) => d.name === 'Cafeteria Building')

@@ -45,6 +45,30 @@ export function streamSurfaces() {
   queue.sort((a, b) => a.rank - b.rank)
   pump()
 }
+// Decode from compressed bytes asynchronously. An HTMLImageElement can
+// still synchronously decode inside texSubImage2D even after its load event.
+// ImageBitmap ignores WebGL flipY, so apply orientation at decode time.
+async function decodeSurface(url) {
+  if (typeof createImageBitmap !== 'function') return images.loadAsync(url)
+  const response = await fetch(url)
+  if (!response.ok) throw Error('Could not load ' + url)
+  const blob = await response.blob()
+  try {
+    return await createImageBitmap(blob, {
+      imageOrientation: 'flipY',
+      premultiplyAlpha: 'none',
+      colorSpaceConversion: 'none',
+    })
+  } catch {
+    // Retain the same bytes for browsers missing a bitmap format or option.
+    const local = URL.createObjectURL(blob)
+    try {
+      return await images.loadAsync(local)
+    } finally {
+      URL.revokeObjectURL(local)
+    }
+  }
+}
 export function surfaceImage(url) {
   const map = new T.Texture()
   const key = url.split('/').pop()
@@ -60,24 +84,22 @@ export function surfaceImage(url) {
     queue.push({ rank: rank < 0 ? priority.length : rank, attempt: () => attempt(retry) })
     pump()
   }
-  function attempt(retry) {
-    images.load(
-      url,
-      (image) => {
-        complete()
-        if (map.image) map.dispose()
-        map.image = image
-        map.needsUpdate = true
-        if (missing.delete(map)) showFailures()
-      },
-      undefined,
-      () => {
-        complete()
-        if (retry) return setTimeout(() => enqueue(false), 650)
+  async function attempt(retry) {
+    try {
+      const image = await decodeSurface(url)
+      if (map.image) map.dispose()
+      map.image = image
+      map.needsUpdate = true
+      if (missing.delete(map)) showFailures()
+    } catch {
+      if (retry) setTimeout(() => enqueue(false), 650)
+      else {
         missing.set(map, enqueue)
         showFailures()
-      },
-    )
+      }
+    } finally {
+      complete()
+    }
   }
   enqueue()
   return map
@@ -110,17 +132,23 @@ const relief = {
   grass_ground: 0.64,
   bark_brown_02: 0.85,
 }
+// Keep the shader variant stable while Auto raises detail. Toggling
+// USE_NORMALMAP on every campus material used to block a frame on compilation.
+const neutral = new T.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1)
+neutral.needsUpdate = true
 const textured = []
 export function addRelief(mat, name) {
-  if (relief[name]) textured.push({ mat, name })
+  if (relief[name]) {
+    mat.normalMap = neutral
+    mat.normalScale.setScalar(0)
+    textured.push({ mat, name })
+  }
   return mat
 }
 export function materialDetail(enabled) {
   for (const { mat, name } of textured) {
-    if (!!mat.normalMap === enabled) continue
-    mat.normalScale.setScalar(relief[name])
-    mat.normalMap = enabled ? texture(name + '_nor_gl') : null
-    mat.needsUpdate = true
+    mat.normalScale.setScalar(enabled ? relief[name] : 0)
+    mat.normalMap = enabled ? texture(name + '_nor_gl') : neutral
   }
 }
 export function contactShadows(trunks, buildings, lamps) {
@@ -145,9 +173,9 @@ export function contactShadows(trunks, buildings, lamps) {
     fade(x, z, 1.5 * size, 0.64)
   }
   // Ground contact beneath the frames, concrete post bases and serving ledge.
-  for (const [x, z] of [...terrace, ...huts]) {
+  for (const [x, z, yaw = 0] of [...terrace, ...huts]) {
     fade(x, z, 1.86, 0.43)
-    for (const side of [-1, 1]) fade(x + side * 0.9, z, 0.82, 0.35)
+    for (const side of [-1, 1]) fade(...at({ x, z, yaw }, side * 0.9, 0), 0.82, 0.35)
   }
   for (const [x, z] of courtPosts) fade(x, z, 0.62, 0.56)
   for (const site of outlets)
@@ -184,16 +212,16 @@ export const atmosphere = {
 export function skyDome(scene, ready) {
   const uniforms = { ...atmosphere, horizon: { value: scene.fog.color } }
   function loadSky(retry = true) {
-    new T.TextureLoader().load(
-      media + '/surfaces/sky.webp',
-      (texture) => {
+    decodeSurface(media + '/surfaces/sky.webp').then(
+      (image) => {
+        const texture = new T.Texture(image)
+        texture.needsUpdate = true
         texture.wrapS = T.RepeatWrapping
         texture.magFilter = T.LinearFilter
         atmosphere.panorama.value = texture
         atmosphere.ready.value = 1
         if (missing.delete(loadSky)) showFailures()
       },
-      undefined,
       () => {
         if (retry) return setTimeout(() => loadSky(false), 650)
         missing.set(loadSky, loadSky)

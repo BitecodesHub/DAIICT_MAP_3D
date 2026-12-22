@@ -16,6 +16,7 @@
     "test:tls": "node scripts/tls.mjs",
     "test:soak": "node scripts/soak.mjs",
     "test:release": "npm test && npm run test:walkthrough && npm run test:browser && node scripts/compat.mjs && node scripts/rooms-load.mjs",
+    "test:frames": "npm run build && node scripts/mobile-frames.mjs",
     "test:startup": "node scripts/startup.mjs"
   },
   "dependencies": {

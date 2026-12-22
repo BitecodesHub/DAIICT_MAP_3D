@@ -15,6 +15,7 @@ import {
   hutSeats,
   outlets,
   terrace,
+  tableFrame,
   terraceBlocked,
   terraceSeat,
 } from '../src/food.js'
@@ -62,7 +63,7 @@ test('The same open area reaches every stand and each free bench without crossin
     ...hutSeats.filter((s) => !s.occupied).map((s) => at(s, 0, 0.85)),
     ...terrace
       .filter(([, z]) => z < 5)
-      .flatMap(([x, z]) => [-1, 1].map((sign) => [x + sign * 0.42, z + sign * 1.54])),
+      .flatMap((table) => [-1, 1].map((sign) => at(tableFrame(table), sign * 0.42, sign * 1.54))),
   ]
   const step = 0.2
   const grid = (p) => p.map((n) => Math.round(n / step))
@@ -113,5 +114,24 @@ test('Exterior food court stairs allow a full ascent, with guard rails on both s
 test('Shelter edges leave clearance for mapped tree trunks', () => {
   for (const [x, z] of canopy) {
     if (!nearRoad([x, z], 0.08)) assert.ok(!underRoof(x, z, 0.2), [x, z].join())
+  }
+})
+
+test('Counter and table placements keep seats clear of the serving ledge', () => {
+  const tables = terrace.filter((t) => t[2] !== undefined)
+  assert.equal(tables.length, 2)
+  for (const table of tables) {
+    const frame = tableFrame(table)
+    assert.ok(Math.abs(Math.cos(frame.yaw - outlets[2].yaw)) < 1e-8)
+    for (const side of [-1, 1]) {
+      const seat = at(frame, 0.42 * side, 0.823 * side)
+      const approach = at(frame, 0.42 * side, 1.54 * side)
+      const yaw = frame.yaw + (side > 0 ? 0 : Math.PI)
+      assert.ok(!counterAt(approach, yaw))
+      assert.ok(
+        !terraceSeat(approach, yaw + Math.PI) || terraceSeat(approach, yaw + Math.PI).yaw !== yaw,
+      )
+      assert.ok(terraceBlocked(...seat))
+    }
   }
 })

@@ -2,7 +2,22 @@
 
 Open the campus map with **M** and choose **Food Court** for the vendor row, or **Food Court · Huts** for the tables toward the open-air theatre. Choose **Food Court · Steps** to reach the foot of the exterior staircase. Type a vendor or dish in the search field to go to a counter. Face the counter on foot and press **E** for a sample menu. Face an empty bench and press **E** to sit. The indoor dining hall remains accessible through **Cafeteria Building**.
 
-[Vendor row](food-court.jpg) · [Night view](food-night.jpg) · [Amul](food-amul.jpg) · [Exterior stairs](food-steps.jpg) · [KK Café and juice](food-kiosks.jpg) · [Nescafé](food-nescafe.jpg) · [Huts](food-huts.jpg) · [Bench seating](food-seating.jpg)
+[Roof plan](food-roof.jpg) · [Vendor row](food-court.jpg) · [Night view](food-night.jpg) · [Amul](food-amul.jpg) · [Exterior stairs](food-steps.jpg) · [Koffee Plus](food-kiosks.jpg) · [Juice](food-juice.jpg) · [Nescafé](food-nescafe.jpg) · [Huts](food-huts.jpg) · [Bench seating](food-seating.jpg)
+
+## What changed and how to read the model
+
+These views are simulator captures. The outdoor layout is a reconstruction with gaps. No current dimensioned plan, complete walk-through or unobstructed street-level panorama was available. Use the simulation for exploration. A specific counter, menu or seat cannot be relied on for directions inside the real food court.
+
+| View | Evidence and model decision | What remains unmeasured |
+| --- | --- | --- |
+| [North-up roof](food-roof.jpg) | [Satellite view and Koffee Plus pin](https://www.google.com/maps/place/Koffee+Plus/@23.188665,72.62698,123m/data=!3m1!1e3!4m6!3m5!1s0x395c2a3cb451dadd:0x642c8a89016c3d7f!8m2!3d23.188602!4d72.6269262!16s%2Fg%2F1tgf1m28) and [Esri imagery](https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/19/227411/367914) show angled reddish roofs. Replaced the flat parapet with joined sloping wings. The model uses the 19-edge mapped outline, including the recessed middle. | Roof pitch, actual cladding, small changes in roof levels and the pale section at the southwest edge. Tree cover obscures the ground plan. |
+| [Counter approach](food-court.jpg) | [University photographs, page 2](https://www.daiict.ac.in/sites/default/files/other-files/4.1.3_General-Facilities_0.pdf#page=2) show cream panels, narrow yellow stripes and a dark continuous shutter line. Removed the repeated large menus and generic windows over the serving area. | Opening widths, sign art, shutter height, equipment, doors, internal partitions and kitchen layout. The small labels are navigation aids. |
+| [Under the canopy](food-seating.jpg) | The lower university photograph shows timber tables across the line of the narrow shed. The longitudinal roof grid runs along the counter. The model aligns the canopy, tables, diners, fans, seats and collisions in the same frame. | The two-table grouping follows this view. The exact extents of the cloth, count of trusses and positions of the other tables remain uncertain. |
+| [Huts](food-huts.jpg) and [stairs](food-steps.jpg) | Reviewed the fabric seams, supports and slatted seating against the gallery below. Kept the open lane between the eastern shed and the exposed stair. | Roof centres, edge elevations, fountain dimensions, hedge lengths, bins and planting remain unsurveyed. |
+
+The [July 2025 student tour](https://www.youtube.com/watch?v=paDiUUNCpKU&t=376s) identifies the cafeteria and fountain chapter. The timeline previews around 7m49s and 7m55s corroborate tree cover, rows of outdoor seating and the green roof. Full playback failed. The [later tour](https://www.youtube.com/watch?v=rFVuWiKpLU4) did not yield a usable view. Neither provides scale. The 2022 geotags locate camera viewpoints with unknown GPS error. They cannot fix the position of a table or a door.
+
+The [map export](../src/map.json) and [metre conversion](../scripts/map.py) give a 26.07 m diagonal facade, a 10.37 m centre segment and a 10.26 m edge at the separate NesCafe building. These are distances between mapped vertices. They are not surveyed dimensions. The Koffee Plus listing at 23.188602, 72.6269262 projects to about (−280.58, −3.38) in the simulator. The model projects it onto the adjacent serving face, keeping the counter clear of the existing pedestrian lane. The resulting window centre is an inference. The intermediate nodes on the facade carry no confirmed stall or doorway labels.
 
 ## What the sources establish
 
@@ -20,7 +35,7 @@ The [2023–24 annual report, PDF page 132](https://www.daiict.ac.in/sites/defau
 | Food Court 4 | No operator named in the directory. Egg dishes come from the student account. |
 | Food Court 5 | The directory gives a number only. Tea and biscuits come from the 2018 account. The current operator is unconfirmed. |
 | Amul | The 2018 account placed dairy products at counter 5. The model gives Amul its own counter based on the newer annual report and the campus description supplied for this project. A [student review](https://zollege.in/reviews/155830-dhruvilsinh-karansinh-mahida-review-on-dhirubhai-ambani-institute-of-information-and-communication-technology-da-iict-gandhi-nagar) also mentions both Amul and Nescafé. |
-| KK Café | The requested name is interpreted as Ken’s Koffee ++. A [business listing](https://wanderlog.com/es/place/details/2852665) gives the address as food court 6. The student account mentions Koffee++ sandwiches. The nickname and current branding need confirmation. |
+| KK Café | [Google Maps](https://www.google.com/maps/search/?api=1&query=Koffee+Plus+Food+Court+6+DAU+Gandhinagar) lists Koffee Plus at Food Court 6. A [second listing](https://wanderlog.com/es/place/details/2852665) also gives that address. The simulator accepts “KK Café”, “Food Court 6” and “Koffee Plus” for this stop. The current trading name and link between the nickname and the operator remain unconfirmed. |
 | Juice | The 2018 account mentions a juice shop and sugarcane juice. The university also lists fruit juice. The model represents these at one window. |
 | Nescafé | The outline comes from the separate NesCafe building in the [local map](../src/map.json). The outdoor serving window faces the court. Its side and equipment are estimates. |
 
@@ -28,8 +43,21 @@ The [2023–24 annual report, PDF page 132](https://www.daiict.ac.in/sites/defau
 
 [University photographs, page 2](https://www.daiict.ac.in/sites/default/files/other-files/4.1.3_General-Facilities_0.pdf#page=2) show gravel, green shade cloth on steel trusses, wood benches attached to rectangular tables, water bottles, steel meal trays and a queue at tiled serving windows. Pages 3 and 4 cover different dining spaces. The [customer photo gallery](https://restaurant-guru.in/Cafe-DA-IICT-Gandhinagar) also shows [peaked fabric shelters](https://img05.restaurantguru.com/r329-DA-IICT-Cafeteria-photo-2021-09-590571.jpg), [six-sided tables and attached benches](https://img02.restaurantguru.com/c1c9-DA-IICT-Cafeteria-Gandhinagar-interior.jpg), and [yellow tile stripes, bins, low hedges and a fountain](https://img02.restaurantguru.com/cf02-DA-IICT-Cafeteria-Gandhinagar-facade.jpg).
 
-The new outdoor area has three six-sided tables under peaked roofs and six rectangular tables under two green shade structures. The simulator reserves 18 seats for diners and leaves 24 open to the visitor. The existing south terrace and indoor dining hall are outside those counts.
+The modeled outdoor area has three six-sided tables under peaked roofs and six rectangular tables under two green shade structures. The simulator reserves 18 seats for diners and leaves 24 open to the visitor. The existing south terrace and indoor dining hall are outside those counts.
 
 No surveyed stall plan or current furniture inventory was available. Exact bays, hut count, table dimensions, planting, equipment, signs and menus are inferred. Two [side views](https://img02.restaurantguru.com/c700-DA-IICT-Cafeteria-facade.jpg) show a straight exterior flight with dark treads and a handrail. The flight runs along the short eastern return wall in the simulation. Its placement, 22 treads and landing height are estimates. Its connection to the upper floor is unverified, so the walkable route ends on the landing. Staff, students and conversations are fictional.
 
 The [layout](../src/food.js) supplies the renderer, seats, simulated people, collision tests and map destinations. [Regression tests](../scripts/court.test.js) check the counters, hut seats, ground finish and connected walking space. These tests check simulator behavior. Campus measurements still need field verification.
+
+## Reproducible performance check
+
+Run `CAMPUS_LIGHT=day npm run test:frames`, then repeat with `CAMPUS_LIGHT=night`. Chrome uses a 390 × 844 touch viewport, 2× display density, a 4× CPU slowdown, a 2 GB device memory hint and four reported logical cores. Automatic graphics remains enabled. At each stop the test waits 1.5 seconds and holds the turn key for 4.6 seconds. It counts clears of the default framebuffer, excluding reflection and shadow passes.
+
+| Location | Day average FPS | Night average FPS | Day / night 95th percentile interval (ms) | Day / night longest interval (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| Main Gate | 60 | 60 | 18 / 18 | 19 / 25 |
+| Food Court | 59 | 59 | 21 / 21 | 31 / 33 |
+| Resource Centre | 60 | 60 | 18 / 18 | 19 / 20 |
+| Lotus Pond | 60 | 60 | 20 / 20 | 27 / 26 |
+
+These are rounded local results on a desktop GPU. The run measures render submissions during turns. It does not measure physical display refresh, arrival stutter, sustained thermal throttling or real mobile GPUs. Some frames exceeded the 16.67 ms budget.

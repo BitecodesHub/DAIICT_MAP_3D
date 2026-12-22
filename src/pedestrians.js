@@ -1,9 +1,10 @@
+import { wallOcclusion } from './occlusion.js'
 import { travellers, serviceLines } from './life.js'
 import { footZ, nearWicket } from './gate.js'
 import { buildings, paths, groundHeight, dist } from './ground.js'
 import { identity, population } from './people.js'
 import { cycleLength } from './motion.js'
-import { at, hutSeats, outlets, terrace } from './food.js'
+import { at, tableFrame, hutSeats, outlets, terrace } from './food.js'
 // Leave a clear doorstep at the canteen.
 export function walkingRoute(pts) {
   const [x, z] = pts.at(-1)
@@ -223,15 +224,17 @@ export function traffic(occupied) {
     ],
     2,
   )
-  for (const [x, z] of terrace) {
+  for (const table of terrace) {
+    const frame = tableFrame(table)
     for (const [i, s] of [-1, 1].entries()) {
       const id = people.length
+      const [x, z] = at(frame, -s * 0.42, s * 0.823)
       people.push({
         ...identity(id, 'meal'),
-        x: x + (i ? -0.42 : 0.42),
-        z: z + s * 0.823,
+        x,
+        z,
         y: 0.033,
-        yaw: i ? 0 : Math.PI,
+        yaw: frame.yaw + (i ? 0 : Math.PI),
         seated: true,
       })
     }
@@ -290,11 +293,14 @@ export function pedestrians(scene, occupied, trunks, posts) {
   const vendors = new Map(
     outlets.map((outlet, i) => {
       const [x, z] = at(outlet, outlet.kind === 'nescafe' || outlet.kind === 'coffee' ? -0.72 : 0, 0.736)
-      return [outlet, { ...identity(330 + i, 'vendor'), x, z, y: 0.106, yaw: outlet.yaw + Math.PI, outlet }]
+      return [
+        outlet,
+        { ...identity(330 + i, 'vendor'), x, z, y: 0.106, yaw: outlet.yaw + Math.PI, outlet },
+      ]
     }),
   )
   const trips = travellers(people, occupied, trunks, posts)
-  const group = population(scene, [...people, ...vendors.values()])
+  const group = population(scene, [...people, ...vendors.values()], wallOcclusion())
   let time = 0
   return {
     near: group.near,

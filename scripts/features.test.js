@@ -88,6 +88,8 @@ test('Map shortcuts find only their corresponding places, including numbered bui
   const all = [...places, ...courtDestinations]
   for (const [query, expected] of [
     ['RC', 'Resource Centre'],
+    ['Food Court 6', 'KK Café'],
+    ['Koffee Plus', 'KK Café'],
     ['L.P.', 'Lotus Pond'],
     ['lt1', 'Lecture Theatre 1'],
     ['FB-2', 'Faculty Block 2'],

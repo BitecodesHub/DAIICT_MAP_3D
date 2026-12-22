@@ -19,7 +19,9 @@ function walkway(path) {
 export const paths = [...data.paths.map(walkway), ...routes.links.map((pts) => ({ pts, link: true }))]
 // A tagged entrance in a through-passage locates the public threshold.
 // The doors into the rooms sit on its sides, outside the walking lane.
-const passageTags = new Set([13013299953, 13013299954, 13013299955, 13013299986, 13013300087, 13013300173])
+const passageTags = new Set([
+  13013299953, 13013299954, 13013299955, 13013299986, 13013300087, 13013300173,
+])
 export const passageMouths = []
 export const doors = []
 // Retain source geometry and use the current handbook's designation.
@@ -103,13 +105,32 @@ const west = Math.min(...campusX),
   east = Math.max(...campusX)
 const north = Math.min(...campusZ),
   south = Math.max(...campusZ)
-export function inside([x, z], pts) {
-  if (pts === boundary && (x < west || x > east || z < north || z > south)) return false
+// Only the boundary edges crossing this band can intersect a horizontal ray.
+// Retain their original endpoint order so exact vertex hits use the same rule.
+const bands = new Map()
+for (let i = 0, j = boundary.length - 1; i < boundary.length; j = i++) {
+  const b = boundary[i][1],
+    d = boundary[j][1]
+  for (let k = Math.floor(Math.min(b, d) / 8); k <= Math.floor(Math.max(b, d) / 8); k++) {
+    if (!bands.has(k)) bands.set(k, [])
+    bands.get(k).push([boundary[i][0], b, boundary[j][0], d])
+  }
+}
+export function inside(p, pts) {
+  const x = p[0],
+    z = p[1]
   let hit = false
+  if (pts === boundary) {
+    if (x < west || x > east || z < north || z > south) return false
+    for (const e of bands.get(Math.floor(z / 8)) || []) {
+      if (e[1] > z !== e[3] > z && x < ((e[2] - e[0]) * (z - e[1])) / (e[3] - e[1]) + e[0]) hit = !hit
+    }
+    return hit
+  }
   for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
-    const [a, b] = pts[i],
-      [c, d] = pts[j]
-    if (b > z != d > z && x < ((c - a) * (z - b)) / (d - b) + a) hit = !hit
+    const a = pts[i],
+      b = pts[j]
+    if (a[1] > z !== b[1] > z && x < ((b[0] - a[0]) * (z - a[1])) / (b[1] - a[1]) + a[0]) hit = !hit
   }
   return hit
 }

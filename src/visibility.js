@@ -54,6 +54,9 @@ export function terrainTiles(grid, material, y) {
 export function staticBatches(scene) {
   const views = []
   const clip = new T.Matrix4()
+  const previous = new T.Matrix4()
+  let previousWater,
+    selected = false
   const frustum = new T.Frustum()
   const reflected = new T.Frustum()
   const mirror = new T.Matrix4().makeScale(1, -1, 1)
@@ -61,7 +64,9 @@ export function staticBatches(scene) {
   const extent = new T.Box3()
 
   function register(source, spacing, wind = 0) {
-    if (source.count < 100 || source.material.transparent) {
+    // Even a small stand of detailed palms spans the whole campus.
+    const vertices = source.geometry.index?.count ?? source.geometry.attributes.position.count
+    if ((source.count < 100 && vertices * source.count < 30000) || source.material.transparent) {
       scene.add(fixedBatch(source, wind))
       return
     }
@@ -97,13 +102,32 @@ export function staticBatches(scene) {
       mesh.matrixAutoUpdate = false
       mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
       if (mesh.instanceColor) mesh.instanceColor.setUsage(T.DynamicDrawUsage)
+      // Try the plane that excluded this cell last time first. Most cells
+      // stay outside the same side of the view while the visitor walks.
+      const rejected = new Uint8Array(cells.length)
       const flags = new Uint8Array(cells.length)
       mesh.count = 0
       return (view, reflection) => {
         let changed = false
         for (let i = 0; i < cells.length; i++) {
           const b = cells[i].box
-          const visible = view.intersectsBox(b) || reflection?.intersectsBox(b) ? 1 : 0
+          const last = rejected[i]
+          let visible = 1
+          for (let j = 0; j < 6; j++) {
+            const index = j === 0 ? last : j === last ? 0 : j
+            const { normal: n, constant } = view.planes[index]
+            if (
+              n.x * (n.x > 0 ? b.max.x : b.min.x) +
+                n.y * (n.y > 0 ? b.max.y : b.min.y) +
+                n.z * (n.z > 0 ? b.max.z : b.min.z) +
+                constant <
+              0
+            ) {
+              rejected[i] = index
+              visible = reflection?.intersectsBox(b) ? 1 : 0
+              break
+            }
+          }
           if (flags[i] !== visible) {
             flags[i] = visible
             changed = true
@@ -144,6 +168,10 @@ export function staticBatches(scene) {
   }
   function update(camera, waterHeight) {
     clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+    if (selected && waterHeight === previousWater && previous.equals(clip)) return
+    selected = true
+    previousWater = waterHeight
+    previous.copy(clip)
     frustum.setFromProjectionMatrix(clip)
     if (waterHeight !== undefined) {
       // The reflection has the same side planes mirrored across the pond.

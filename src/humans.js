@@ -68,7 +68,10 @@ export async function preloadPeople() {
       return fetchMotion(file, format, false)
     }
   }
-  const data = Promise.all([fetchMotion('motion.json', 'json'), fetchMotion('motion.bin', 'arrayBuffer')])
+  const data = Promise.all([
+    fetchMotion('motion.json', 'json'),
+    fetchMotion('motion.bin', 'arrayBuffer'),
+  ])
   // The player can walk as soon as their own rig and motion bank are ready.
   const first = load('carlos')
   const [manifest, bytes] = await data
@@ -130,6 +133,10 @@ function build(p, source, bank, modelName) {
     }
     // glTF-Transform may give each primitive a separate inverse bind matrix.
     // Keep the loader's skin binding, but only render the chosen outfit.
+    // The actor is culled as a whole. Sorting still asks for a local sphere
+    // and otherwise skins every vertex on the CPU on first appearance.
+    if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere()
+    m.boundingSphere = m.geometry.boundingSphere.clone()
     m.frustumCulled = false
     m.receiveShadow = true
     if (p.profile) {
@@ -191,11 +198,45 @@ function build(p, source, bank, modelName) {
   const scale = seated ? 1 : p.size
   wrapper.scale.set(scale, scale, scale)
   wrapper.name = p.name
+  let poseDirty = true
+  if (!p.profile) {
+    // Cast members keep a sampled pose between animation ticks. Reuse the
+    // palette only while the entire world transform and pose remain identical.
+    let version = 0
+    const parentWorld = new T.Matrix4()
+    const local = new T.Matrix4()
+    const propagate = wrapper.updateMatrixWorld
+    wrapper.updateMatrixWorld = function (force) {
+      this.updateMatrix()
+      if (
+        !poseDirty &&
+        this.parent &&
+        parentWorld.equals(this.parent.matrixWorld) &&
+        local.equals(this.matrix)
+      )
+        return
+      poseDirty = false
+      version++
+      local.copy(this.matrix)
+      if (this.parent) parentWorld.copy(this.parent.matrixWorld)
+      propagate.call(this, force)
+    }
+    for (const skin of skeletons) {
+      let uploaded = -1
+      const update = skin.update
+      skin.update = function () {
+        if (uploaded === version && !poseDirty) return
+        update.call(this)
+        uploaded = version
+      }
+    }
+  }
   return {
     wrapper,
     rig,
     pose(time, dt, d, player) {
       // Limb targets use the model's local axes even while a vehicle is turning.
+      poseDirty = true
       rig.matrixWorldAutoUpdate = false
       rig.matrixWorld.identity()
       pose(time, dt, d, player)
@@ -292,7 +333,7 @@ export function assignModels(people) {
   }
   return assigned
 }
-export function cast(scene, people) {
+export function cast(scene, people, walls) {
   const models = assignModels(people)
   const frustum = new T.Frustum(),
     matrix = new T.Matrix4(),
@@ -327,6 +368,8 @@ export function cast(scene, people) {
     frustum.setFromProjectionMatrix(
       matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
     )
+    const range = atmosphere.quality.value === 0 ? 43 : 74
+    walls?.prepare(camera.position, range + 10)
     shadows.count = 0
     for (const p of people) {
       let actor = actors.get(p)
@@ -349,8 +392,9 @@ export function cast(scene, people) {
       if (
         eyeInside ||
         (p.room && !p.room.contents.scene.visible) ||
-        d > (atmosphere.quality.value === 0 ? 43 : 74) ||
-        !frustum.intersectsSphere(bounds)
+        d > range ||
+        !frustum.intersectsSphere(bounds) ||
+        walls?.hidden(p, bounds.radius)
       ) {
         if (actor) {
           actor.wrapper.removeFromParent()

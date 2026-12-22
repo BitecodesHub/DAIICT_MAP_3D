@@ -30,9 +30,9 @@ export function identity(id, activity, prof = false, femaleOverride) {
   }
 }
 
-export function population(scene, people) {
+export function population(scene, people, walls) {
   if (!people.length) return { update() {}, near() {}, dispose() {} }
-  const actors = cast(scene, people)
+  const actors = cast(scene, people, walls)
   function near([x, z], yaw, room) {
     let target,
       score = Infinity

@@ -1,3 +1,4 @@
+import { courtRoof } from './courtRoof.js'
 import { staticBatches, terrainTiles } from './visibility.js'
 import { buildCourt, courtTexture } from './court.js'
 import { pavement, areaLevel, lawnLevel } from './surfaces.js'
@@ -315,6 +316,7 @@ export function buildCampus(scene) {
       }
     } else if (!roof) polygon(building, h, 0, plaster)
     const greenhouse = name === 'Net House'
+    const cafeteria = name === 'Cafeteria Building'
     if (building.parkingGable) {
       // The mapped rectangular parking roofs have a ridge parallel to
       // the long sides. Pitch is estimated, edge spans use the source points.
@@ -343,6 +345,9 @@ export function buildCampus(scene) {
         )
       }
       box(cx, h + rise, cz, Math.max(ab, bc), 0.15, 0.18, '#899599', angle)
+    } else if (cafeteria) {
+      polygon(building, 0.15, h, '#e0daca')
+      courtRoof(scene, pts, h, add)
     } else polygon(building, 0.28, h, greenhouse ? '#258e76' : '#f2e6ce')
     if (name === 'Lab Building') {
       // Panel groups follow the visible rooftop banks around the courtyard.
@@ -428,7 +433,10 @@ export function buildCampus(scene) {
         }
         const into = inside([mx + Math.sin(r) * 0.3, mz + Math.cos(r) * 0.3], pts)
         const outward = into && outline === pts ? -1 : 1
-        const shift = (offset) => [mx + outward * Math.sin(r) * offset, mz + outward * Math.cos(r) * offset]
+        const shift = (offset) => [
+          mx + outward * Math.sin(r) * offset,
+          mz + outward * Math.cos(r) * offset,
+        ]
         const band = (offset, y, w, height, depth, color) => {
           const [cx, cz] = shift(offset)
           box(cx, y, cz, w, height, depth, color, r)
@@ -451,13 +459,24 @@ export function buildCampus(scene) {
           box(mx, h + 0.42, mz, l, 0.48, 0.2, '#ebddcb', r)
           return
         }
+        if (cafeteria) {
+          band(0.07, h - 0.032, l + 0.04, 0.314, 0.38, '#e5e1d5')
+          band(0.15, h + 0.111, l + 0.05, 0.077, 0.41, '#935d47')
+          // Keep the mapped entrance and approach on the rear elevation.
+          // No generic window or parapet through the serving bays or stairs.
+          const edge = pts.findIndex((pt) => pt[0] === x && pt[1] === z)
+          if (edge >= 2 && edge < 13) {
+            band(0.08, 3.52, l + 0.024, 0.256, 0.383, '#e6e3d8')
+            return
+          }
+        }
         if (outline === pts && l > 8 && !utility) {
           const u = x + Math.cos(r) * 0.49 + outward * Math.sin(r) * 0.19
           const v = z - Math.sin(r) * 0.49 + outward * Math.cos(r) * 0.19
           add('disk', u, h * 0.5, v, 0.14, h, 0.14, '#aea99d')
           for (let n = 1; n < h; n += 2.5) add('disk', u, n, v, 0.174, 0.061, 0.174, '#675e50')
         }
-        box(mx, h + 0.42, mz, l, 0.48, 0.2, '#ebddcb', r)
+        if (!cafeteria) box(mx, h + 0.42, mz, l, 0.48, 0.2, '#ebddcb', r)
         if (!cut) box(mx, 0.23, mz, l, 0.45, 0.22, '#948673', r)
         if (lecture) {
           band(0.17, h - 0.74, l, 0.82, 0.38, '#f4eee1')
@@ -560,8 +579,6 @@ export function buildCampus(scene) {
               )
               continue
             }
-            // No sills should extend through the food court stair wall.
-            if (name === 'Cafeteria Building' && cx > -268.05 && cz > 9.07 && cz < 16.94) continue
             // Narrow, grouped glazing along the long CEP elevations.
             if (name === 'CEP Block' && outline === pts && l >= 8) {
               for (const off of [-0.66, 0, 0.66]) {
@@ -799,10 +816,10 @@ export function buildCampus(scene) {
     illuminate,
     trunks,
     posts,
-    update(camera) {
+    update(camera, renderer) {
       updateTrees(camera)
       batches3D.update(camera, ripple(camera))
-      updateCourt(camera, courtDarkness)
+      updateCourt(camera, courtDarkness, renderer)
     },
   }
 }

@@ -1,3 +1,4 @@
+import { atmosphere } from './materials.js'
 import { thali } from './landmarks.js'
 import * as T from 'three'
 import {
@@ -56,7 +57,7 @@ const iron = '#49423d',
   dark = '#293235',
   milk = '#ece8dc'
 function shop(site, { add, scene, sign }) {
-  const { width: w, yaw: r, name, kind, menu, number } = site
+  const { width: w, yaw: r, name, kind, number } = site
   function part(x, y, z, width, h, d, color, type = 'paint', roll = 0) {
     const [a, b] = at(site, x, z)
     add(type, a, y, b, width, h, d, color, r, 0, roll)
@@ -68,71 +69,48 @@ function shop(site, { add, scene, sign }) {
     plane.rotation.y = r
     scene.add(plane)
   }
-  const accent =
-    { nescafe: '#b61f23', coffee: '#632b24', dairy: '#185493', juice: '#396038' }[kind] || '#25464a'
-  // Recessed serving bay, enamel tilework and narrow yellow tile stripe.
-  part(0, 1.74, 0.23, w - 0.01, 2.86, 0.34, '#67665d', 'box')
-  part(0, 0.51, 1.195, w - 0.015, 0.97, 0.25, '#adafa6')
-  part(0, 1.029, 1.17, w - 0.01, 0.075, 0.4, '#454843')
-  part(0, 1.05, 1.373, w - 0.014, 0.019, 0.01, '#a6aaa3')
-  const n = Math.round(w / 0.226)
-  for (let j = 0; j < n; j++)
-    for (let i = 0; i < 4; i++)
+  // The serving shelf runs continuously across the five numbered bays.
+  // The narrow stripe is tile, not a post. Keep labels small and separate
+  // from the game menu, which is not a photograph of a vendor price list.
+  const accent = kind === 'nescafe' ? '#992c26' : kind === 'dairy' ? '#275c87' : '#263f43'
+  part(0, 1.6, 0.16, w - 0.01, 3.13, 0.27, '#393930', 'box')
+  part(0, 1.67, 0.31, w - 0.16, 1.72, 0.04, '#585951')
+  part(0, 0.53, 1.19, w - 0.004, 0.98, 0.25, '#afafa2')
+  const columns = Math.round(w / 0.225)
+  for (let j = 0; j < columns; j++)
+    for (let i = 0; i < 4; i++) {
       part(
-        ((j + 0.5 - n / 2) * w) / n,
-        0.18 + i * 0.231,
-        1.33,
-        w / n - 0.005,
-        0.226,
+        ((j + 0.5 - columns / 2) * w) / columns,
+        0.166 + i * 0.238,
+        1.322,
+        w / columns - 0.004,
+        0.234,
         0.023,
-        j === n - 3 ? '#f3d966' : (i + j) % 4 ? '#efece0' : '#e6e5dc',
+        j === columns - 3 ? '#f6df69' : (i + j) % 4 ? '#f0eee1' : '#e8e6db',
       )
-  for (const s of [-1, 1]) {
-    part(s * (w / 2 - 0.075), 1.65, 0.84, 0.146, 3.25, 1.29, number ? '#3f5356' : iron)
-    part(s * (w / 2 - 0.159), 1.89, 1.32, 0.025, 1.59, 0.046, steel)
-  }
-  part(0, 2.98, 0.9, w - 0.012, 0.71, 1.72, accent)
-  part(0, 3.41, 0.95, w - 0.01, 0.17, 2.07, '#eae9e1', 'box')
-  part(0, 2.61, 0.94, 1.83, 0.042, 0.13, '#fffee6', 'bulb')
-  for (let i = 0; i < 5; i++) part(0, 2.433 + i * 0.048, 1.43, w - 0.32, 0.044, 0.045, '#596363')
-  label(
-    0,
-    2.986,
-    1.77,
-    w - 0.08,
-    0.602,
-    number && number < 4 ? number + '    ' + name : kind === 'nescafe' ? 'NESCAFÉ' : name,
-    accent,
-    '#fff9e8',
-    kind === 'coffee' ? 'Ken’s Koffee ++' : menu.slice(0, 3).join('    ·    '),
-  )
-  // Warm service lights, shelves, stacked crockery and utensils.
-  const coffee = kind === 'coffee' || kind === 'nescafe'
-  // A compact board above the server stays legible from the queue.
-  const boardX = coffee ? -0.665 : -0.142
-  if (kind !== 'dairy') {
-    part(boardX, 2.18, 0.423, 1.065, 0.394, 0.04, iron)
-    label(
-      boardX,
-      2.18,
-      0.451,
-      1.022,
-      0.354,
-      menu[0],
-      coffee ? '#285574' : accent,
-      milk,
-      menu.slice(1, 3).join(' · '),
-    )
-  }
-  if (kind !== 'dairy')
-    for (const y of [coffee ? 1.96 : 1.35, coffee ? 2.23 : 1.83]) {
-      part(0.954, y, 0.57, 1.064, 0.044, 0.32, steel)
-      for (let i = 0; i < 5; i++) {
-        const x = i * 0.207 + 0.535
-        part(x, y + 0.127, 0.6, 0.139, 0.199, 0.139, [milk, '#d5a354', '#ae4227', steel][i % 4], 'disk')
-        part(x, y + 0.233, 0.6, 0.145, 0.023, 0.145, iron, 'disk')
-      }
     }
+  part(0, 1.03, 1.14, w - 0.003, 0.085, 0.52, '#413e39')
+  part(0, 1.064, 1.401, w - 0.006, 0.014, 0.01, '#aaa89e')
+  for (const side of [-1, 1]) {
+    const edge = side * (w / 2 - 0.063)
+    part(edge, 1.655, 0.84, 0.124, 3.24, 1.22, '#384c50')
+    part(edge - side * 0.084, 1.836, 1.405, 0.035, 1.54, 0.055, '#88918a')
+  }
+  part(0, 3.155, 0.89, w - 0.003, 0.54, 1.73, '#eeeade', 'box')
+  part(0, 2.721, 0.914, w - 0.006, 0.342, 1.48, '#253c40')
+  for (let j = 0; j < 9; j++) part(0, 2.416 + j * 0.046, 1.67, w - 0.12, 0.041, 0.05, '#345153')
+  part(0, 2.828, 1.7, w - 0.005, 0.077, 0.123, '#222e30')
+  part(0, 2.55, 0.879, 1.78, 0.048, 0.098, '#fffde9', 'bulb')
+  const title =
+    kind === 'coffee'
+      ? '6   Koffee Plus'
+      : kind === 'nescafe'
+        ? 'NESCAFÉ'
+        : number && number < 4
+          ? number + '   ' + name
+          : name
+  label(0, 2.646, 1.7, Math.min(1.93, w - 0.3), 0.302, title, accent, '#f5f2df')
+  // The portable utensils below belong to simulated service activities.
   const left = -w / 2 + 0.58
   if (['nescafe', 'chai', 'coffee', 'dairy'].includes(kind)) {
     // Open-front cooler and product rows.
@@ -239,7 +217,7 @@ function shop(site, { add, scene, sign }) {
   if (kind === 'dairy') {
     label(0.06, 2.138, 0.425, 0.635, 0.206, 'Amul', '#ffffff', '#d41f25')
     part(0.792, 1.23, 1.07, 0.793, 0.315, 0.56, '#3264a5')
-    label(0.792, 1.235, 1.358, 0.733, 0.189, 'Ice cream', '#2d6099', '#f3f6ff')
+
     for (let i = 0; i < 2; i++) {
       const x = 0.603 + 0.38 * i
       part(x, 1.405, 1.07, 0.366, 0.046, 0.543, milk)
@@ -292,6 +270,40 @@ function shelter(x, z, { scene, add, box, board }) {
       const [u, , v] = polar(mid, 2.57, 3.18)
       box(u + d * Math.cos(mid), 3.18, v - d * Math.sin(mid), 0.033, 0.254, 0.031, frame, mid)
     }
+    const [cx, , cz] = polar(mid, 2.57, 3.18)
+    for (let k = 0; k < 6; k++) {
+      const offset = (k - 2.5) * 0.495
+      box(
+        cx + Math.cos(mid) * offset,
+        3.18,
+        cz - Math.sin(mid) * offset,
+        0.559,
+        0.027,
+        0.028,
+        frame,
+        mid,
+        0,
+        k % 2 ? 0.5 : -0.5,
+      )
+    }
+    for (let k = 0; k < panels; k++) {
+      const [u, y1, v] = vertex(k, 0),
+        [u2, y2, v2] = vertex(k + 1, 0)
+      const dr = Math.hypot(u2 - u, v2 - v)
+      add(
+        'paint',
+        (u + u2) / 2,
+        (y1 + y2) / 2,
+        (v + v2) / 2,
+        Math.hypot(dr, y2 - y1) + 0.006,
+        0.025,
+        0.032,
+        '#8d8878',
+        a - Math.PI / 2,
+        0,
+        Math.atan2(y2 - y1, dr),
+      )
+    }
     box(...polar(a, 1.49, 3.285), 0.053, 0.07, 3.01, frame, a)
   }
   const geo = new T.BufferGeometry()
@@ -300,7 +312,8 @@ function shelter(x, z, { scene, add, box, board }) {
   const fabric = new T.Mesh(geo, new T.MeshLambertMaterial({ color: '#e5d7bc', side: T.DoubleSide }))
   fabric.castShadow = fabric.receiveShadow = true
   scene.add(fabric)
-  add('petal', x, 5.125, z, 0.49, 0.22, 0.49, '#999992')
+  add('disk', x, 5.16, z, 0.273, 0.28, 0.273, '#545754')
+  add('petal', x, 5.302, z, 0.49, 0.22, 0.49, '#999992')
   add('bulb', x, 3.213, z, 0.35, 0.088, 0.35, '#fff4d6')
   // Clip each board to the hexagonal tabletop, preserving the plank seams.
   const edge = 0.72
@@ -329,24 +342,34 @@ function shelter(x, z, { scene, add, box, board }) {
     for (const s of [-1, 1]) bar(1.041 + s * 0.09, 0.479, 1.03 + s * 0.1, 0.057, 0.17, '#906348', 'wood')
   }
 }
-function awning([x, z, w, d], { box, add }) {
+function awning(cover, { add }) {
+  const { w, d, yaw } = cover
   const rise = 0.88,
-    length = Math.hypot(d / 2, rise)
-  for (const s of [-1, 1]) {
-    const tilt = s * Math.atan2(rise, d / 2)
-    add('net', x, 3.953, z + (s * d) / 4, w, 0.036, length, '#198363', 0, tilt)
-    for (let i = 1; i <= 8; i++)
-      box(x, 4.33 - (rise * i) / 8, z + (s * i * d) / 16, w, 0.033, 0.034, iron)
+    half = d / 2,
+    ridge = 3.51 + rise
+  const span = Math.hypot(half, rise)
+  // Put the pitched member on local X before applying yaw. Three's XYZ
+  // Euler order would otherwise tilt the entire ridge on the diagonal.
+  function rail(u, v, y, length, height, width, roll = 0, colour = steel, type = 'paint') {
+    const [x, z] = at(cover, u, v)
+    add(type, x, y, z, length, height, width, colour, yaw - Math.PI / 2, 0, roll)
+  }
+  rail(0, 0, ridge, 0.091, 0.079, w, 0, '#41615c')
+  for (const side of [-1, 1]) {
+    const pitch = -side * Math.atan2(rise, half)
+    rail(0, (side * half) / 2, ridge - rise / 2, span, 0.017, w, pitch, '#187852', 'net')
+    const rows = Math.ceil(half / 0.405)
+    for (let i = 1; i <= rows; i++)
+      rail(0, (side * half * i) / rows, ridge - 0.052 - (rise * i) / rows, 0.034, 0.036, w, 0, '#4a6259')
     for (let i = -5; i <= 5; i++) {
-      const u = x + (i * (w - 0.4)) / 10
-      box(u, 3.88, z + (s * d) / 4, 0.046, 0.057, length, steel, 0, tilt)
-      if (i % 5 === 0) {
-        box(u, 3.32, z + (s * d) / 4, 0.05, 0.05, d / 2, steel)
-        box(u, 3.815, z, 0.049, 1, 0.049, steel)
-        box(u, 3.592, z + (s * d) / 8, 0.054, 0.05, length / 2, steel, 0, -tilt)
-      }
+      const u = ((w - 0.4) * i) / 10
+      rail(u, (side * half) / 2, ridge - 0.085 - rise / 2, span, 0.052, 0.044, pitch)
+      if (i % 5) continue
+      rail(u, (side * half) / 2, 3.38, half, 0.057, 0.051)
+      rail(u, (side * half) / 4, 3.62, span / 2, 0.044, 0.046, -pitch)
+      if (side === 1) rail(u, 0, 3.84, 0.048, 0.93, 0.05)
     }
-    add('bulb', x, 3.246, z + (s * d) / 4, 1.43, 0.069, 0.115, '#fffae3')
+    rail(0, (side * half) / 2, 3.315, 0.097, 0.068, 1.46, 0, '#fffde8', 'bulb')
   }
 }
 function water({ add, bush, scene }) {
@@ -360,31 +383,41 @@ function water({ add, bush, scene }) {
     geo = new T.BufferGeometry()
   const pos = new T.BufferAttribute(xyz, 3)
   geo.setAttribute('position', pos)
-  const drops = new T.Points(
-    geo,
-    new T.PointsMaterial({
-      color: '#ecffff',
-      size: 0.034,
-      transparent: true,
-      opacity: 0.66,
-      depthWrite: false,
-    }),
-  )
+  // Ballistic coefficients stay constant. Send the particles once and
+  // advance them with the campus clock instead of streaming 1,200 XYZs.
+  const motion = new Float32Array(pos.count * 4)
+  for (let j = 0; j < pos.count; j++) {
+    const h = 1.3 + 0.93 * (0.5 + 0.5 * Math.sin(j * 31.8))
+    pos.setXYZ(j, Math.sin(j * 2.4), 0, Math.cos(j * 2.4))
+    motion.set([h, Math.sqrt(9.81 / (8 * h)), (j * 0.618) % 1, 0.75 + 0.18 * Math.cos(j)], j * 4)
+  }
+  geo.setAttribute('motion', new T.BufferAttribute(motion, 4))
+  const spray = new T.PointsMaterial({
+    color: '#ecffff',
+    size: 0.034,
+    transparent: true,
+    opacity: 0.66,
+    depthWrite: false,
+  })
+  spray.onBeforeCompile = (shader) => {
+    shader.uniforms.seconds = atmosphere.clock
+    shader.vertexShader =
+      'uniform float seconds; attribute vec4 motion;\n' +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        `
+      float t=fract(motion.z+seconds*motion.y);
+      vec3 transformed=position*(.27+t*motion.w);
+      transformed.y=4.*t*(1.-t)*motion.x;
+    `,
+      )
+  }
+  const drops = new T.Points(geo, spray)
   drops.position.set(x, 0.39, z)
   geo.boundingSphere = new T.Sphere(new T.Vector3(0, 1, 0), 2)
   scene.add(drops)
   return (camera) => {
     drops.visible = camera.position.distanceToSquared(drops.position) < 2500
-    if (!drops.visible) return
-    const seconds = performance.now() / 1000
-    for (let j = 0; j < pos.count; j++) {
-      const a = j * 2.4,
-        h = 1.3 + 0.93 * (0.5 + 0.5 * Math.sin(j * 31.8))
-      const t = (j * 0.618 + seconds * Math.sqrt(9.81 / (8 * h))) % 1
-      const r = 0.27 + t * (0.75 + 0.18 * Math.cos(j))
-      pos.setXYZ(j, Math.sin(a) * r, 4 * t * (1 - t) * h, Math.cos(a) * r)
-    }
-    pos.needsUpdate = true
   }
 }
 export function buildCourt(tools) {
@@ -423,10 +456,10 @@ export function buildCourt(tools) {
   const spin = ceilingFans(tools),
     spray = water(tools),
     light = courtLighting(tools.scene)
-  return (camera, dark) => {
+  return (camera, dark, renderer) => {
     spin(camera)
     spray(camera)
-    light(camera, dark)
+    light(camera, dark, renderer)
   }
 }
 
@@ -508,9 +541,9 @@ function weatherShed({ add }) {
 
 // One animated instance batch for the three-blade rotors under the roofs.
 function ceilingFans({ scene, add }) {
-  const centers = shade.flatMap(([x, z, w, d]) =>
-    (d > 6 ? [-1, 1] : [0]).flatMap((j) =>
-      [-1, 1].map((i) => [x + i * w * 0.245, z + j * d * 0.246, j ? 3.765 : 4.245]),
+  const centers = shade.flatMap((cover) =>
+    cover.fanRows.flatMap((j) =>
+      [-1, 1].map((i) => [...at(cover, i * cover.w * 0.245, j * cover.d * 0.246), j ? 3.765 : 4.245]),
     ),
   )
   const rotors = new T.InstancedMesh(
@@ -556,14 +589,7 @@ function courtLighting(scene) {
   const fixtures = [
     ...outlets.map((s) => at(s, 0, 2.1)),
     ...huts,
-    ...shade.flatMap(([x, z, w, d]) =>
-      d > 6
-        ? [
-            [x, z - 1.95],
-            [x, z + 1.95],
-          ]
-        : [[x, z]],
-    ),
+    ...shade.flatMap((cover) => cover.fanRows.map((row) => at(cover, 0, row * 1.95))),
   ].map(([x, z]) => new T.Vector3(x, 2.92, z))
   const pool = Array.from({ length: 4 }, () => {
     const light = new T.PointLight(0xffe5bf, 0, 7.8, 2)
@@ -574,9 +600,25 @@ function courtLighting(scene) {
   const forward = new T.Vector3(),
     focus = new T.Vector3()
   let last = 0
-  return (camera, dark) => {
-    const active =
-      dark > 0.01 && Math.abs(camera.position.x + 276) < 49 && Math.abs(camera.position.z + 5) < 31
+  let compiling = false,
+    ready = false
+  return (camera, dark, renderer) => {
+    const dx = Math.abs(camera.position.x + 276),
+      dz = Math.abs(camera.position.z + 5)
+    // Turning towards a previously hidden material should not synchronously
+    // compile its four-light variant. Warm once on the evening approach.
+    if (!ready && !compiling && dark > 0.01 && dx < 65 && dz < 47) {
+      if (renderer?.extensions.has('KHR_parallel_shader_compile')) {
+        compiling = true
+        for (const light of pool) light.visible = true
+        const done = () => {
+          ready = true
+          compiling = false
+        }
+        renderer.compileAsync(scene, camera).then(done, done)
+      } else ready = true
+    }
+    const active = ready && dark > 0.01 && dx < 49 && dz < 31
     for (const light of pool) light.visible = active
     if (!active) return
     const now = performance.now(),

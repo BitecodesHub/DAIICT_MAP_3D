@@ -17,6 +17,11 @@ export function pondSurface(scene, pond) {
   water.position.set(x, 0.009, z)
   water.rotation.x = -Math.PI / 2
   scene.add(water)
+  // Test the flat footprint, not the default sphere extending far above
+  // and below the water. Reject it when the eye looks over the shoreline.
+  const corners = pond.pts.map(([a, b]) => new T.Vector3(a, water.position.y, b))
+  const clip = new T.Matrix4()
+  const frustum = new T.Frustum()
   const mat = water.material
   mat.fragmentShader = mat.fragmentShader
     .replace(
@@ -44,12 +49,28 @@ export function pondSurface(scene, pond) {
     last = now
     eye.copy(camera.position)
     direction.copy(camera.quaternion)
-    reflect.call(this, renderer, scene, camera, ...args)
+    // The mirror pass is nested inside the eye pass. All scene transforms
+    // are already current and the mirror updates its own camera.
+    const auto = scene.matrixWorldAutoUpdate
+    scene.matrixWorldAutoUpdate = false
+    try {
+      reflect.call(this, renderer, scene, camera, ...args)
+    } finally {
+      scene.matrixWorldAutoUpdate = auto
+    }
   }
   mat.uniforms.time = atmosphere.clock
   mat.uniforms.sunDirection = atmosphere.sun
   return (camera) => {
     water.visible = camera.position.distanceToSquared(water.position) < 65 ** 2
+    if (water.visible) {
+      frustum.setFromProjectionMatrix(
+        clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
+      )
+      water.visible = frustum.planes.every((plane) =>
+        corners.some((v) => plane.distanceToPoint(v) >= -0.001),
+      )
+    }
     const light = 1 - 0.88 * atmosphere.dark.value
     mat.uniforms.sunColor.value.set(0x89826a).multiplyScalar(light)
     mat.uniforms.waterColor.value.set(0x266350).multiplyScalar(light)
