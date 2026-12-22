@@ -6,7 +6,7 @@ The public build uses Vercel’s CDN, Vite, a Mumbai Node function and the same 
 
 ### Multiplayer limits
 
-The [Vercel WebSocket runtime](https://vercel.com/docs/functions/websockets) can distribute visitors between instances. Rooms live in memory. The function has a 300-second maximum duration. The client retries an interrupted connection up to three times without restarting the microphone. A room can expire or be unreachable after a deployment, a timeout or a change of instance. A shared store is needed to guarantee membership across instances. No external datastore or paid relay was provisioned.
+The [Vercel WebSocket runtime](https://vercel.com/docs/functions/websockets) can distribute visitors between instances. Rooms live in memory. The function has a 300-second maximum duration. The client retries a missing initial invitation twice and an interrupted connection up to three times without restarting the microphone. A room can expire or be unreachable after a deployment, a timeout or a change of instance. A shared store is needed to guarantee membership across instances. No external datastore or paid relay was provisioned.
 
 ## Start the packaged server
 

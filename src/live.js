@@ -120,7 +120,7 @@ export function multiplayer(profile, pose, separate, stand) {
       if (m.type === 'signal' && p.voice && distance(pose(), p.state) < 16) voice.signal(m.id, m.data)
     }
   }
-  function connect(code, attempt = 0) {
+  function connect(code, attempt = 0, rejoining = false) {
     if (socket) return
     if (code && !/^[A-F0-9]{10}$/.test(code)) {
       $('#liveStatus').textContent = 'Enter a 10-character room code.'
@@ -136,7 +136,7 @@ export function multiplayer(profile, pose, separate, stand) {
       return
     }
     clearTimeout(timeout)
-    $('#liveStatus').textContent = attempt ? 'Rejoining your room…' : 'Connecting…'
+    $('#liveStatus').textContent = rejoining ? 'Rejoining your room…' : 'Connecting…'
     refresh()
     timeout = setTimeout(() => leave('No response from the room server.'), 9000)
     ws.onopen = () => {
@@ -161,12 +161,19 @@ export function multiplayer(profile, pose, separate, stand) {
       if (ws !== socket) return
       // A manual leave clears socket first. For transport interruptions,
       // reclaim a place in the same room only. Never turn the mic back on.
-      const previous = room || (attempt ? code : '')
+      const previous = room || (rejoining ? code : '')
       const retry = room ? 1 : attempt + 1
-      if (previous && retry <= 3 && ![1008, 4006].includes(e.code)) {
-        leave('Connection interrupted. Rejoining…')
-        $('#code').value = previous
-        timeout = setTimeout(() => connect(previous, retry), 500 * 2 ** (retry - 1))
+      // During scale-out a fresh invitation can initially reach a different
+      // process. Only retry the submitted code, never create a replacement room.
+      const lookup = !previous && code && e.code === 4004 && retry <= 2
+      if (lookup || (previous && retry <= 3 && ![1008, 4006].includes(e.code))) {
+        const target = previous || code
+        leave(lookup ? 'Checking the room code…' : 'Connection interrupted. Rejoining…')
+        $('#code').value = target
+        timeout = setTimeout(() => {
+          if ($('#code').value.trim().toUpperCase() === target) connect(target, retry, !!previous)
+          else $('#liveStatus').textContent = ''
+        }, 500 * 2 ** (retry - 1))
         return
       }
       leave(
@@ -178,7 +185,7 @@ export function multiplayer(profile, pose, separate, stand) {
               : 'Room not found. Check the code.'
             : 'Disconnected. You can keep exploring solo or rejoin.',
       )
-      if (previous) $('#code').value = previous
+      if (previous || code) $('#code').value = previous || code
     }
   }
   $('#create').onclick = () => connect('')

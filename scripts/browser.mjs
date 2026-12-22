@@ -270,6 +270,29 @@ try {
   await b.click('#close')
   await a.click('#friends')
   await a.waitForSelector('#members li', { state: 'detached' })
+  // Exercise a second join that initially hits a process without this room.
+  await b.click('#friends')
+  await b.evaluate(() => {
+    window.joinCodes = []
+    const send = WebSocket.prototype.send
+    WebSocket.prototype.send = function (text) {
+      const message = JSON.parse(text)
+      if (message.type === 'join') {
+        window.joinCodes.push(message.code)
+        if (window.joinCodes.length === 1) return this.close(4004, 'Room not found')
+      }
+      return send.call(this, text)
+    }
+  })
+  const invite = await a.innerText('#invite')
+  await b.fill('#code', invite)
+  await b.click('#join')
+  await b.waitForSelector('#members li')
+  assert.deepEqual(await b.evaluate(() => window.joinCodes), [invite, invite])
+  assert.equal(await b.getAttribute('#mic', 'aria-pressed'), 'false')
+  await b.click('#leave')
+  await b.click('#close')
+  await a.waitForSelector('#members li', { state: 'detached' })
   await a.click('#leave')
   await a.click('#close')
   await a.click('#home')
