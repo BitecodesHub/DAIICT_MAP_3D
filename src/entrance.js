@@ -1,3 +1,4 @@
+import { media } from './media.js'
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { areas, buildings, paths, boundary, mapBoard, lawSchool, places } from './ground.js'
@@ -7,7 +8,7 @@ import { footZ, roadHalfWidth, gateController } from './gate.js'
 // Sample the supplied front elevation directly on the sign, pitched tiles
 // and individual masonry bays. Keep structures and moving parts in 3D.
 function facade(scene) {
-  const texture = surfaceImage('/surfaces/gate-reference.webp')
+  const texture = surfaceImage(media + '/surfaces/gate-reference.webp')
   texture.colorSpace = T.SRGBColorSpace
   texture.anisotropy = 8
   // The lossless texture spans rows 264–503 of the 1200 × 650 reference.

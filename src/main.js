@@ -28,7 +28,7 @@ import {
 import { campusSound } from './sound.js'
 import { cameraReach, qualityControl } from './view.js'
 import { campusSun } from './sun.js'
-import { skyDome, atmosphere, materialDetail } from './materials.js'
+import { skyDome, atmosphere, materialDetail, streamSurfaces } from './materials.js'
 import * as T from 'three'
 import { buildCampus } from './campus.js'
 import { multiplayer } from './live.js'
@@ -53,7 +53,7 @@ import { guidance } from './guidance.js'
 import { matchesPlace } from './search.js'
 import { setupMap } from './navigation.js'
 
-export const charactersReady = preloadPeople()
+export const charactersReady = preloadPeople().then(streamSurfaces)
 createIcons({
   icons: {
     UsersRound,
@@ -172,6 +172,7 @@ window.addEventListener('resize', resize)
 const hemi = new T.HemisphereLight(0xfff7ea, 0xb2a89c, 1.7)
 const sun = new T.DirectionalLight(0xfff1d6, 2.05)
 sun.castShadow = true
+sun.shadow.camera.layers.enable(1)
 sun.shadow.mapSize.set(2048, 2048)
 sun.shadow.normalBias = 0.11
 sun.shadow.bias = -0.00025

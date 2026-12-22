@@ -1,3 +1,4 @@
+import { media } from './media.js'
 import { underRoof } from './food.js'
 import { nearRoad, nearestDoor } from './ground.js'
 import canopy from './canopy.json'
@@ -7,7 +8,7 @@ import { atmosphere, addRelief, surfaceImage } from './materials.js'
 
 // Each card is a transparent spray of small leaves. Tilted layers keep the crown
 // full from above as well as below, with additional fine branches near the camera.
-export function grove(scene) {
+export function grove(scene, batches3D) {
   let seed = 825
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647
   const types = [[], [], [], []],
@@ -67,12 +68,12 @@ export function grove(scene) {
     if (Math.abs(x + 291) < 8.9 && z > 8 && z < 22.5) return
     bushes.push([x, z, size, size, rand() * 6.28, rand(), y])
   }
-  const bark = surfaceImage('/surfaces/bark_brown_02.webp')
+  const bark = surfaceImage(media + '/surfaces/bark_brown_02.webp')
   bark.colorSpace = T.SRGBColorSpace
   bark.wrapS = bark.wrapT = T.RepeatWrapping
   const wood = addRelief(new T.MeshPhongMaterial({ map: bark, specular: 0x0b0b0b }), 'bark_brown_02')
   function leaves(species) {
-    const map = surfaceImage('/surfaces/' + species + '.png')
+    const map = surfaceImage(media + '/surfaces/' + species + '.png')
     map.colorSpace = T.SRGBColorSpace
     map.anisotropy = 2
     const mat = new T.MeshLambertMaterial({
@@ -192,14 +193,13 @@ export function grove(scene) {
     return mesh
   }
   function stand(geometry, mat, items) {
-    // Keep distant sectors out of a walking camera's draw list.
-    const sectors = new Map()
-    for (const item of items) {
-      const key = Math.floor(item[0] / 112) * 20 + Math.floor(item[1] / 112)
-      if (!sectors.has(key)) sectors.set(key, [])
-      sectors.get(key).push(item)
-    }
-    for (const sector of sectors.values()) plant(geometry, mat, sector)
+    if (!items.length) return
+    const mesh = new T.InstancedMesh(geometry, mat, items.length)
+    mesh.castShadow = mesh.receiveShadow = true
+    fill(mesh, items, mat !== wood)
+    // Allow for wind displacement after non-uniform instance scaling.
+    const sway = mat === wood ? 0 : Math.max(...items.map((item) => item[2])) * 0.09
+    batches3D.register(mesh, 28, sway)
   }
   function finish() {
     stand(branch(v(0, 0, 0), v(0, 7.82, 0), 0.205), wood, palms)
@@ -218,11 +218,7 @@ export function grove(scene) {
           const a = rotation + j * 2.4,
             e = rand() * 1.63 - 0.48,
             r = w * (0.28 + 0.11 * rand()) * Math.cos(e)
-          obj.position.set(
-            x + r * Math.cos(a),
-            lift + h * (0.631 + 0.26 * Math.sin(e)),
-            z + r * Math.sin(a),
-          )
+          obj.position.set(x + r * Math.cos(a), lift + h * (0.631 + 0.26 * Math.sin(e)), z + r * Math.sin(a))
           const size = 0.067 + 0.108 * rand()
           obj.scale.set(size, size * 1.57, size)
           obj.rotation.set(a, e, rotation)
@@ -246,11 +242,7 @@ export function grove(scene) {
         const a = b * 2.4,
           w = i === 1 ? 1.35 : i === 2 ? 2.85 : 2.23
         trunk.push(
-          branch(
-            v(0.11, 2.35 + 0.22 * b, -0.07),
-            v(Math.cos(a) * w, 4.6 + 0.34 * b, Math.sin(a) * w),
-            0.124,
-          ),
+          branch(v(0.11, 2.35 + 0.22 * b, -0.07), v(Math.cos(a) * w, 4.6 + 0.34 * b, Math.sin(a) * w), 0.124),
         )
       }
       stand(mergeGeometries(trunk), wood, items)
@@ -260,7 +252,7 @@ export function grove(scene) {
       detail.castShadow = false
       detailMeshes.push(detail)
     }
-    plant(crown(false, true, false), ash, bushes)
+    stand(crown(false, true, false), ash, bushes)
     let last = v(0, 1e3, 0),
       quality
     return (camera) => {

@@ -2,18 +2,34 @@ import * as T from 'three'
 
 // The two rigs share a bone order. Each frame contains one hip translation,
 // then local xyzw rotations in signed 16-bit units. Walk cycles are in place.
-export function decodeMotion({ bones, clips }, bytes) {
+export function decodeMotion({ bones, clips, encoding }, bytes) {
+  if (encoding && encoding !== 'delta2') throw Error('Unknown motion format')
   const data = new Int16Array(bytes)
+  const packed = encoding && new Uint8Array(bytes)
   const width = 3 + 4 * bones.length
   let offset = 0
   const motions = {}
   for (const [name, [frames, fps]] of Object.entries(clips)) {
     const length = frames * width
-    motions[name] = {
-      frames,
-      fps,
-      values: Float32Array.from(data.subarray(offset, offset + length), (x) => x / 28000),
+    const values = new Float32Array(length)
+    if (packed) {
+      for (let c = 0; c < width; c++) {
+        let last = 0,
+          delta = 0
+        for (let f = 0; f < frames; f++) {
+          const i = offset + c * frames + f
+          const code = packed[i] | (packed[i + data.length] << 8)
+          const diff = (code >>> 1) ^ -(code & 1)
+          const value = ((last + delta + diff) << 16) >> 16
+          values[f * width + c] = value / 28000
+          delta = f === 0 ? 0 : value - last
+          last = value
+        }
+      }
+    } else {
+      for (let i = 0; i < length; i++) values[i] = data[offset + i] / 28000
     }
+    motions[name] = { frames, fps, values }
     offset += length
   }
   if (data.length !== offset) throw Error('Incomplete campus motion data')
@@ -56,22 +72,15 @@ function reach(arm, forearm, hand, target, side, leg = false) {
     .addScaledVector(pole, Math.sqrt(Math.max(0, u * u - along * along)))
   upper.setFromRotationMatrix(arm.parent.matrixWorld).invert()
   q.setFromUnitVectors(b.sub(a).normalize(), delta.subVectors(elbow, a).normalize())
-  arm.quaternion.premultiply(
-    upper.multiply(q).multiply(lower.setFromRotationMatrix(arm.parent.matrixWorld)),
-  )
+  arm.quaternion.premultiply(upper.multiply(q).multiply(lower.setFromRotationMatrix(arm.parent.matrixWorld)))
   arm.updateWorldMatrix(false, false)
   forearm.updateWorldMatrix(false, false)
   hand.updateWorldMatrix(false, false)
   b.setFromMatrixPosition(forearm.matrixWorld)
   c.setFromMatrixPosition(hand.matrixWorld)
   upper.setFromRotationMatrix(arm.matrixWorld).invert()
-  q.setFromUnitVectors(
-    c.sub(b).normalize(),
-    delta.copy(a).addScaledVector(axis, length).sub(b).normalize(),
-  )
-  forearm.quaternion.premultiply(
-    upper.multiply(q).multiply(lower.setFromRotationMatrix(arm.matrixWorld)),
-  )
+  q.setFromUnitVectors(c.sub(b).normalize(), delta.copy(a).addScaledVector(axis, length).sub(b).normalize())
+  forearm.quaternion.premultiply(upper.multiply(q).multiply(lower.setFromRotationMatrix(arm.matrixWorld)))
   forearm.updateWorldMatrix(false, false)
 }
 
@@ -83,11 +92,7 @@ const headRest = new T.Quaternion(0.5, 0.5, 0.5, 0.5)
 const headGoal = new T.Quaternion()
 const wristRotation = new T.Quaternion(),
   mouth = new T.Vector3()
-export const spoonTip = new T.Vector3(
-  0.105 + 0.089 * Math.sin(1.04),
-  0.011 + 0.089 * Math.cos(1.04),
-  0.019,
-)
+export const spoonTip = new T.Vector3(0.105 + 0.089 * Math.sin(1.04), 0.011 + 0.089 * Math.cos(1.04), 0.019)
 const target = new T.Vector3(),
   neckX = new T.Vector3(1, 0, 0),
   neckZ = new T.Vector3(0, 0, 1)
@@ -132,8 +137,7 @@ export function animator(rig, person, bank) {
     const i = Math.floor(index) * width,
       f = index % 1
     for (let k = 0; k < 3; k++) out[k] = T.MathUtils.lerp(values[i + k], values[i + width + k], f)
-    for (let k = 3; k < width; k += 4)
-      T.Quaternion.slerpFlat(out, k, values, i + k, values, i + width + k, f)
+    for (let k = 3; k < width; k += 4) T.Quaternion.slerpFlat(out, k, values, i + k, values, i + width + k, f)
   }
   function mix(track, t, weight) {
     if (weight < 0.001) return
@@ -191,10 +195,7 @@ export function animator(rig, person, bank) {
     if (!person.ride)
       for (const { leg, knee, ankle, toe, side } of feet) {
         toe.updateWorldMatrix(true, false)
-        const lift = Math.max(
-          0.008 - toe.matrixWorld.elements[13],
-          0.102 - ankle.matrixWorld.elements[13],
-        )
+        const lift = Math.max(0.008 - toe.matrixWorld.elements[13], 0.102 - ankle.matrixWorld.elements[13])
         if (lift <= 0) continue
         target.setFromMatrixPosition(ankle.matrixWorld)
         target.y += lift
@@ -259,11 +260,7 @@ export function animator(rig, person, bank) {
     }
     if (seated && !lap) {
       const h =
-        activity === 'notes' && person.room.kind === 'lecture'
-          ? 0.75
-          : meal && !person.room
-            ? 0.83
-            : 0.78
+        activity === 'notes' && person.room.kind === 'lecture' ? 0.75 : meal && !person.room ? 0.83 : 0.78
       for (const side of [-1, 1]) {
         const left = side === 1,
           key = left ? 'Left' : 'Right'

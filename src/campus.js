@@ -1,3 +1,4 @@
+import { staticBatches, terrainTiles } from './visibility.js'
 import { buildCourt, courtTexture } from './court.js'
 import { pavement, areaLevel, lawnLevel } from './surfaces.js'
 import paving from './paving.json' with { type: 'json' }
@@ -50,7 +51,8 @@ export function sign(text, width, height, bg = '#172941', ink = '#fff6dd', sub =
 }
 
 export function buildCampus(scene) {
-  const { bush, finish, trunks } = grove(scene)
+  const batches3D = staticBatches(scene)
+  const { bush, finish, trunks } = grove(scene, batches3D)
   const lamps = []
   const posts = []
   const lawn = surface('grass_ground', 4.2, [2.15, 4.15, 2.2], true)
@@ -128,19 +130,21 @@ export function buildCampus(scene) {
     posts,
   })
   const land = new T.PlaneGeometry(1800, 1800, 260, 260).rotateX(-Math.PI / 2)
-  const colors = []
+  const colors = new Float32Array(land.attributes.position.count * 3)
+  const grassTint = new T.Color('#a5c294'),
+    earthTint = new T.Color('#ffb6ac')
   for (let i = 0; i < land.attributes.position.count; i++) {
     const x = land.attributes.position.getX(i),
       z = land.attributes.position.getZ(i)
     const noise = 0.86 + random() * 0.18 + 0.07 * Math.cos(x * 0.15) * Math.sin(z * 0.1)
     const grass = inside([x, z], boundary)
-    colors.push(...new T.Color(grass ? '#a5c294' : '#ffb6ac').multiplyScalar(noise).toArray())
+    const tint = grass ? grassTint : earthTint
+    colors[3 * i] = tint.r * noise
+    colors[3 * i + 1] = tint.g * noise
+    colors[3 * i + 2] = tint.b * noise
   }
-  land.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
-  const terrain = new T.Mesh(land, lawn)
-  terrain.position.y = lawnLevel
-  terrain.receiveShadow = true
-  scene.add(terrain)
+  land.setAttribute('color', new T.BufferAttribute(colors, 3))
+  scene.add(...terrainTiles(land, lawn, lawnLevel))
 
   for (const [areaIndex, area] of areas.entries()) {
     if (area.kind === 'wood') continue
@@ -148,8 +152,7 @@ export function buildCampus(scene) {
       area,
       0,
       areaLevel(area, areaIndex),
-      { water: '#409996', garden: '#abc289', parking: '#ad9f8c', pitch: '#9fc983' }[area.kind] ||
-        '#8ca365',
+      { water: '#409996', garden: '#abc289', parking: '#ad9f8c', pitch: '#9fc983' }[area.kind] || '#8ca365',
     )
     if (area.kind === 'pitch' && !area.name) {
       sites.court(area)
@@ -158,8 +161,7 @@ export function buildCampus(scene) {
     if (area.kind === 'pitch') {
       add('path', -280, 0.007, -170, 3.4, 0.033, 20.12, '#cebb88')
       for (const side of [-1, 1])
-        for (let n = -1; n < 2; n++)
-          box(-280 + n * 0.11, 0.36, -170 + side * 9, 0.04, 0.72, 0.04, '#d8bd8c')
+        for (let n = -1; n < 2; n++) box(-280 + n * 0.11, 0.36, -170 + side * 9, 0.04, 0.72, 0.04, '#d8bd8c')
       const [x, z] = center(area.pts),
         w = Math.max(...area.pts.map((p) => Math.abs(p[0] - x))) * 1.5
       const d = Math.max(...area.pts.map((p) => Math.abs(p[1] - z))) * 1.4
@@ -211,17 +213,7 @@ export function buildCampus(scene) {
     add('trunk', x, 3.4, z, 0.21, 6.8, 0.21, '#353536')
     box(x + Math.cos(angle) * 0.9, 6.74, z - Math.sin(angle) * 0.9, 1.85, 0.11, 0.12, '#303137', angle)
     lamps.push([x + Math.cos(angle) * 1.78, z - Math.sin(angle) * 1.78])
-    add(
-      'bulb',
-      x + Math.cos(angle) * 1.78,
-      6.67,
-      z - Math.sin(angle) * 1.78,
-      1,
-      0.16,
-      0.42,
-      '#fff2ba',
-      angle,
-    )
+    add('bulb', x + Math.cos(angle) * 1.78, 6.67, z - Math.sin(angle) * 1.78, 1, 0.16, 0.42, '#fff2ba', angle)
   }
   // Each top surface belongs to one finish, including intersections and
   // rounded corners. The partition is baked by scripts/paving.py.
@@ -382,27 +374,8 @@ export function buildCampus(scene) {
             continue
           for (const side of [-1, 1]) {
             add('box', u, h + 0.88 - side * 0.18, cz + side * 0.94, 1.88, 0.1, 1.88, '#adb3b2', 0, 0.19)
-            add(
-              'window',
-              u,
-              h + 0.946 - side * 0.18,
-              cz + side * 0.94,
-              1.78,
-              0.045,
-              1.77,
-              '#202f46',
-              0,
-              0.19,
-            )
-            box(
-              u,
-              h + 0.497 - side * 0.09,
-              cz + side * 0.94,
-              0.076,
-              0.43 - side * 0.18,
-              0.076,
-              '#697073',
-            )
+            add('window', u, h + 0.946 - side * 0.18, cz + side * 0.94, 1.78, 0.045, 1.77, '#202f46', 0, 0.19)
+            box(u, h + 0.497 - side * 0.09, cz + side * 0.94, 0.076, 0.43 - side * 0.18, 0.076, '#697073')
           }
         }
       }
@@ -455,10 +428,7 @@ export function buildCampus(scene) {
         }
         const into = inside([mx + Math.sin(r) * 0.3, mz + Math.cos(r) * 0.3], pts)
         const outward = into && outline === pts ? -1 : 1
-        const shift = (offset) => [
-          mx + outward * Math.sin(r) * offset,
-          mz + outward * Math.cos(r) * offset,
-        ]
+        const shift = (offset) => [mx + outward * Math.sin(r) * offset, mz + outward * Math.cos(r) * offset]
         const band = (offset, y, w, height, depth, color) => {
           const [cx, cz] = shift(offset)
           box(cx, y, cz, w, height, depth, color, r)
@@ -577,8 +547,7 @@ export function buildCampus(scene) {
             if (k === 0 && building.doors?.some((d) => Math.hypot(d.x - cx, d.z - cz) < 2.15)) continue
             if (residence && l > 11 && j % 2 === 0) {
               box(cx, k + 1.23, cz, 1.13, 2.44, 0.24, '#684434', r)
-              for (let n = 0; n < 4; n++)
-                box(cx, k + 2.19 + n * 0.085, cz, 1.04, 0.036, 0.284, '#39291d', r)
+              for (let n = 0; n < 4; n++) box(cx, k + 2.19 + n * 0.085, cz, 1.04, 0.036, 0.284, '#39291d', r)
               box(
                 cx + 0.37 * Math.cos(r),
                 k + 1.067,
@@ -731,10 +700,7 @@ export function buildCampus(scene) {
     [8.47, 14.7, 0.021, '#435937'],
     [14.7, 15.02, 0.036, '#adae9d'],
   ]) {
-    const ring = new T.Mesh(
-      new T.RingGeometry(inner, outer, 96),
-      new T.MeshLambertMaterial({ color: tint }),
-    )
+    const ring = new T.Mesh(new T.RingGeometry(inner, outer, 96), new T.MeshLambertMaterial({ color: tint }))
     ring.rotation.x = -Math.PI / 2
     ring.position.set(px, height, pz)
     ring.receiveShadow = true
@@ -807,31 +773,15 @@ export function buildCampus(scene) {
     lights = new T.MeshLambertMaterial()
   for (const [type, parts] of Object.entries(batches)) {
     const mat =
-      type === 'window'
-        ? windows
-        : type === 'bulb'
-          ? lights
-          : (finishes[type] ?? new T.MeshLambertMaterial())
-    // Bound dense batches spatially. The renderer can now cull individual
-    // campus sectors independently for the eye, shadow and water passes.
-    const sectors = new Map()
-    for (const part of parts) {
-      const e = part[0].elements
-      const k = parts.length < 2000 ? 0 : Math.floor(e[12] / 74) * 100 + Math.floor(e[14] / 74)
-      if (!sectors.has(k)) sectors.set(k, [])
-      sectors.get(k).push(part)
-    }
-    for (const sector of sectors.values()) {
-      const mesh = new T.InstancedMesh(shapes[type], mat, sector.length)
-      sector.forEach(([m, color], i) => {
-        mesh.setMatrixAt(i, m)
-        mesh.setColorAt(i, color)
-      })
-      mesh.castShadow = type !== 'window' && type !== 'net'
-      mesh.receiveShadow = true
-      mesh.computeBoundingSphere()
-      scene.add(mesh)
-    }
+      type === 'window' ? windows : type === 'bulb' ? lights : (finishes[type] ?? new T.MeshLambertMaterial())
+    const mesh = new T.InstancedMesh(shapes[type], mat, parts.length)
+    parts.forEach(([m, color], i) => {
+      mesh.setMatrixAt(i, m)
+      mesh.setColorAt(i, color)
+    })
+    mesh.castShadow = type !== 'window' && type !== 'net'
+    mesh.receiveShadow = true
+    batches3D.register(mesh, type === 'disk' || type === 'petal' ? 9 : 17)
   }
   contactShadows(trunks, buildings, lamps)
   const updateTrees = finish(),
@@ -851,7 +801,7 @@ export function buildCampus(scene) {
     posts,
     update(camera) {
       updateTrees(camera)
-      ripple(camera)
+      batches3D.update(camera, ripple(camera))
       updateCourt(camera, courtDarkness)
     },
   }

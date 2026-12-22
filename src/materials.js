@@ -1,3 +1,5 @@
+import previews from './first-frame.json' with { type: 'json' }
+import { media } from './media.js'
 import { terrace, huts, courtPosts, at, outlets } from './food.js'
 import * as T from 'three'
 
@@ -14,31 +16,76 @@ function showFailures() {
     for (const retry of [...missing.values()]) retry()
   }
 }
+// The first frame uses embedded mips while the playable rig is in flight.
+// Start network textures in order of visibility at the gate. Limit simultaneous
+// decodes so mobile GPUs are not hit by a burst of large uploads in one frame.
+const queue = []
+let active = 0,
+  started = false
+const priority = [
+  'gate-reference.webp',
+  'asphalt_02.webp',
+  'grass_ground.webp',
+  'ash.png',
+  'oak.png',
+  'rectangular_paving.webp',
+]
+function pump() {
+  while (started && active < 3 && queue.length) {
+    active++
+    queue.shift().attempt()
+  }
+}
+function complete() {
+  active--
+  pump()
+}
+export function streamSurfaces() {
+  started = true
+  queue.sort((a, b) => a.rank - b.rank)
+  pump()
+}
 export function surfaceImage(url) {
   const map = new T.Texture()
-  function attempt(retry = true) {
+  const key = url.split('/').pop()
+  if (previews[key]) {
+    images.load(previews[key], (image) => {
+      if (map.image) return
+      map.image = image
+      map.needsUpdate = true
+    })
+  }
+  function enqueue(retry = true) {
+    const rank = priority.indexOf(key)
+    queue.push({ rank: rank < 0 ? priority.length : rank, attempt: () => attempt(retry) })
+    pump()
+  }
+  function attempt(retry) {
     images.load(
       url,
       (image) => {
+        complete()
+        if (map.image) map.dispose()
         map.image = image
         map.needsUpdate = true
         if (missing.delete(map)) showFailures()
       },
       undefined,
       () => {
-        if (retry) return setTimeout(() => attempt(false), 650)
-        missing.set(map, attempt)
+        complete()
+        if (retry) return setTimeout(() => enqueue(false), 650)
+        missing.set(map, enqueue)
         showFailures()
       },
     )
   }
-  attempt()
+  enqueue()
   return map
 }
 let landscape
 export function windowView() {
   if (!landscape) {
-    landscape = surfaceImage('/surfaces/garden.webp')
+    landscape = surfaceImage(media + '/surfaces/garden.webp')
     landscape.colorSpace = T.SRGBColorSpace
     landscape.mapping = T.EquirectangularReflectionMapping
   }
@@ -47,7 +94,7 @@ export function windowView() {
 const textures = new Map()
 export function texture(key) {
   if (!textures.has(key)) {
-    const map = surfaceImage('/surfaces/' + key + '.webp')
+    const map = surfaceImage(media + '/surfaces/' + key + '.webp')
     map.wrapS = map.wrapT = T.RepeatWrapping
     map.anisotropy = 4
     map.userData.shared = true
@@ -138,7 +185,7 @@ export function skyDome(scene, ready) {
   const uniforms = { ...atmosphere, horizon: { value: scene.fog.color } }
   function loadSky(retry = true) {
     new T.TextureLoader().load(
-      '/surfaces/sky.webp',
+      media + '/surfaces/sky.webp',
       (texture) => {
         texture.wrapS = T.RepeatWrapping
         texture.magFilter = T.LinearFilter
@@ -180,7 +227,12 @@ export function skyDome(scene, ready) {
       void main(){
         vec3 v=normalize(dir);
         vec2 uv=equirectUv(v);
-        vec3 cloud=texture2D(panorama,uv+vec2(clock*.00019,0.)).rgb;
+        // Wrap the longitude derivatives too. Otherwise a single column
+        // samples the coarsest mip at the equirectangular seam.
+        vec2 dx=dFdx(uv), dy=dFdy(uv);
+        dx.x-=round(dx.x);
+        dy.x-=round(dy.x);
+        vec3 cloud=textureGrad(panorama,uv+vec2(clock*.00019,0.),dx,dy).rgb;
         vec3 blue=mix(vec3(.26,.51,.81),cloud,ready);
         float glare=max(dot(v,sun),0.);
         blue+=vec3(1.,.76,.45)*(pow(glare,20.)*.16+pow(glare,380.)*.5+pow(glare,3800.)*4.);

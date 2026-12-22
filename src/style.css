@@ -1,14 +1,17 @@
 @font-face {
+  font-display: swap;
   font-family: DM;
   src: url('@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2');
   font-weight: 100 900;
 }
 @font-face {
+  font-display: swap;
   font-family: Outfit;
   src: url('@fontsource-variable/outfit/files/outfit-latin-wght-normal.woff2');
   font-weight: 100 900;
 }
 @font-face {
+  font-display: swap;
   font-family: Caveat;
   src: url('@fontsource/caveat/files/caveat-latin-700-normal.woff2');
   font-weight: 700;

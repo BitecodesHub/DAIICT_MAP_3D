@@ -53,5 +53,6 @@ export function pondSurface(scene, pond) {
     const light = 1 - 0.88 * atmosphere.dark.value
     mat.uniforms.sunColor.value.set(0x89826a).multiplyScalar(light)
     mat.uniforms.waterColor.value.set(0x266350).multiplyScalar(light)
+    if (water.visible) return water.position.y
   }
 }

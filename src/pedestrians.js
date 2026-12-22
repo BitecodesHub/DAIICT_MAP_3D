@@ -13,6 +13,26 @@ export function walkingRoute(pts) {
 export function traffic(occupied) {
   const people = [],
     walkers = []
+  // Walkers move sequentially. Rebuild strips from the current population
+  // (including stationary visitors), then register crossings immediately.
+  const strips = new Map()
+  function register(p) {
+    if (p.absent || p.x === undefined) return
+    const key = Math.floor(p.x / 2)
+    if (!strips.has(key)) strips.set(key, [])
+    strips.get(key).push(p)
+  }
+  function clearOfPeople(p, x, z) {
+    const last = Math.floor((x + 0.77) / 2)
+    for (let key = Math.floor((x - 0.77) / 2); key <= last; key++) {
+      const strip = strips.get(key)
+      if (!strip) continue
+      for (const q of strip) {
+        if (p !== q && !q.absent && (q.x - x) ** 2 + (q.z - z) ** 2 < 0.77 ** 2) return false
+      }
+    }
+    return true
+  }
   function route(pts, number, throughGate = false) {
     const distances = [0]
     for (let i = 1; i < pts.length; i++) distances.push(distances[i - 1] + dist(pts[i - 1], pts[i]))
@@ -65,16 +85,9 @@ export function traffic(occupied) {
           tz,
         ]
       }
-      const clear = ([x, z]) =>
-        !occupied(x, z) &&
-        !people.some(
-          (q) =>
-            q !== p &&
-            !q.absent &&
-            Math.abs(q.x - x) < 0.77 &&
-            (q.x - x) ** 2 + (q.z - z) ** 2 < 0.77 ** 2,
-        )
+      const clear = ([x, z]) => !occupied(x, z) && clearOfPeople(p, x, z)
       walkers.push((dt, player) => {
+        const strip = Math.floor(p.x / 2)
         if (p.x === undefined) {
           // Do not spawn a walker inside a tree, a building or a diner.
           let found = false
@@ -114,10 +127,7 @@ export function traffic(occupied) {
           p.moving = false
           p.speed = 0
         }
-        const next = Math.max(
-          0.48,
-          Math.min(length - 0.48, p.travel + (p.moving ? dt * p.speed * p.dir : 0)),
-        )
+        const next = Math.max(0.48, Math.min(length - 0.48, p.travel + (p.moving ? dt * p.speed * p.dir : 0)))
         let [cx, cz, u, v] = point(p.travel, 0)
         // Make space on the far side of the path before stopping to greet a visitor.
         // In the wicket the offset tapers to zero and the walker backs out instead.
@@ -132,8 +142,7 @@ export function traffic(occupied) {
               ? -0.77
               : 0.77
             : 0.42 * p.dir
-        const change =
-          Math.min(dt * (giveSpace ? 1.2 : 0.85), Math.abs(lane - side)) * Math.sign(lane - side)
+        const change = Math.min(dt * (giveSpace ? 1.2 : 0.85), Math.abs(lane - side)) * Math.sign(lane - side)
         let passed = false
         for (const off of p.moving
           ? [side + change, side, side + p.dir * dt * 0.94, side - p.dir * dt * 0.94]
@@ -169,6 +178,7 @@ export function traffic(occupied) {
           p.stalled = 0
           p.wait = 0.75 + (id % 4) * 0.29
         }
+        if (Math.floor(p.x / 2) !== strip) register(p)
         p.y = groundHeight([p.x, p.z])
         const angle =
           close || p.talking
@@ -257,6 +267,8 @@ export function traffic(occupied) {
   return {
     people,
     step(dt, pos, hour = 12) {
+      for (const strip of strips.values()) strip.length = 0
+      for (const p of people) register(p)
       for (const walk of walkers) walk(dt, pos)
       serve(dt, pos, hour)
       lunchTime += dt
@@ -278,10 +290,7 @@ export function pedestrians(scene, occupied, trunks, posts) {
   const vendors = new Map(
     outlets.map((outlet, i) => {
       const [x, z] = at(outlet, outlet.kind === 'nescafe' || outlet.kind === 'coffee' ? -0.72 : 0, 0.736)
-      return [
-        outlet,
-        { ...identity(330 + i, 'vendor'), x, z, y: 0.106, yaw: outlet.yaw + Math.PI, outlet },
-      ]
+      return [outlet, { ...identity(330 + i, 'vendor'), x, z, y: 0.106, yaw: outlet.yaw + Math.PI, outlet }]
     }),
   )
   const trips = travellers(people, occupied, trunks, posts)
@@ -376,12 +385,8 @@ export function residents(rooms, rise, building) {
     for (const [i, seat] of contents.seats.entries()) {
       if (!seat.occupied) continue
       const prof =
-        kind === 'mealRoom' ||
-        kind === 'faculty' ||
-        kind === 'admin' ||
-        (kind === 'reading' && i % 8 === 0)
-      const job =
-        kind === 'dorm' ? 'revision' : prof && !canteen && kind !== 'reading' ? 'office' : activity
+        kind === 'mealRoom' || kind === 'faculty' || kind === 'admin' || (kind === 'reading' && i % 8 === 0)
+      const job = kind === 'dorm' ? 'revision' : prof && !canteen && kind !== 'reading' ? 'office' : activity
       add(job, prof, { ...seat, y: seat.y + base, seated: true })
     }
   }

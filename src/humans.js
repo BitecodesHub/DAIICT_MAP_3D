@@ -1,3 +1,4 @@
+import { media } from './media.js'
 import { atmosphere } from './materials.js'
 import { fraction, portrait, faceMaterial } from './portraits.js'
 import * as T from 'three'
@@ -17,7 +18,7 @@ const professors = [
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
 const assets = new Map()
 const missing = new Set()
-let motion
+let motion, greeter
 const colors = [
   0x6c879b, 0x536b59, 0xa56042, 0x55435a, 0xf1e4d4, 0x3a495f, 0x9e4654, 0x44838b, 0xc29159, 0x584b46,
   0x8f9bb5,
@@ -30,7 +31,7 @@ function choose(options, id, salt) {
 
 async function load(name, retry = true) {
   try {
-    const { scene } = await loader.loadAsync('/people/' + name + '.glb')
+    const { scene } = await loader.loadAsync(media + '/people/' + name + '.glb')
     scene.traverse((m) => {
       if (!m.isMesh) return
       const mat = m.material
@@ -56,7 +57,7 @@ async function load(name, retry = true) {
 export async function preloadPeople() {
   async function fetchMotion(file, format, retry = true) {
     try {
-      const response = await fetch('/people/' + file)
+      const response = await fetch(media + '/people/' + file)
       if (!response.ok) throw Error('Could not load ' + file)
       return await response[format]()
     } catch (error) {
@@ -67,27 +68,36 @@ export async function preloadPeople() {
       return fetchMotion(file, format, false)
     }
   }
-  const data = Promise.all([
-    fetchMotion('motion.json', 'json'),
-    fetchMotion('motion.bin', 'arrayBuffer'),
-  ])
-  const first = Promise.all(['carlos', 'priya'].map((name) => load(name)))
+  const data = Promise.all([fetchMotion('motion.json', 'json'), fetchMotion('motion.bin', 'arrayBuffer')])
+  // The player can walk as soon as their own rig and motion bank are ready.
+  const first = load('carlos')
   const [manifest, bytes] = await data
   motion = decodeMotion(manifest, bytes)
   await first
   if (!assets.has('carlos')) throw Error('Missing visitor model')
+  greeter = load('priya')
 }
 let streaming = false
 export function streamPeople() {
   if (streaming) return
   streaming = true
   const rest = [...new Set(['arjun', 'aisha', ...students.flat(), ...professors.flat()])].filter(
-    (n) => !assets.has(n),
+    (n) => n !== 'priya' && !assets.has(n),
   )
   async function worker() {
     while (rest.length) await load(rest.shift())
   }
-  void Promise.all([worker(), worker(), worker()]).finally(() => {
+  // Space out GLB decodes on mobile. A worker waits for the already in-flight
+  // greeter, including any retry, instead of scheduling a duplicate request.
+  const constrained = navigator.hardwareConcurrency <= 4 || matchMedia('(pointer:coarse)').matches
+  async function afterGreeting() {
+    await greeter
+    if (!assets.has('priya')) await load('priya')
+    await worker()
+  }
+  const workers = [worker(), afterGreeting()]
+  if (!constrained) workers.push(worker())
+  void Promise.all(workers).finally(() => {
     streaming = false
   })
 }
@@ -155,11 +165,7 @@ function build(p, source, bank, modelName) {
       localMaterials.push(mat)
       mat.color.multiply(
         new T.Color(
-          choose(
-            prof ? [0x736966, 0xb4aeab, 0x675c56] : [0x51403b, 0x75615a, 0x493c3c, 0x827068],
-            id,
-            30,
-          ),
+          choose(prof ? [0x736966, 0xb4aeab, 0x675c56] : [0x51403b, 0x75615a, 0x493c3c, 0x827068], id, 30),
         ),
       )
     }
@@ -270,8 +276,7 @@ export function assignModels(people) {
     let best = Infinity,
       choice = preferred
     for (const candidate of pool) {
-      let cost =
-        candidate === preferred ? 0 : 0.025 + 0.04 * fraction(p.id, 300 + pool.indexOf(candidate))
+      let cost = candidate === preferred ? 0 : 0.025 + 0.04 * fraction(p.id, 300 + pool.indexOf(candidate))
       for (let j = index - 1; j >= 0; j--) {
         const q = people[j]
         if (p.room !== q.room || assigned.get(q) !== candidate) continue
@@ -303,7 +308,11 @@ export function cast(scene, people) {
   ctx.fillRect(0, 0, 64, 64)
   const shadows = new T.InstancedMesh(
     new T.PlaneGeometry(),
-    new T.MeshBasicMaterial({ map: new T.CanvasTexture(canvas), transparent: true, depthWrite: false }),
+    new T.MeshBasicMaterial({
+      map: new T.CanvasTexture(canvas),
+      transparent: true,
+      depthWrite: false,
+    }),
     people.length,
   )
   shadows.frustumCulled = false
@@ -321,6 +330,12 @@ export function cast(scene, people) {
     shadows.count = 0
     for (const p of people) {
       let actor = actors.get(p)
+      // No invisible collision or conversation target on a slow connection.
+      // Avoid adding the greeter on top of a player who already walked up.
+      if (p.welcome && !actor) {
+        const waiting = !assets.has('priya') && !missing.has('priya')
+        p.absent = waiting || (p.absent && Math.hypot(player[0] - p.x, player[1] - p.z) < 0.9)
+      }
       if (p.absent) {
         if (actor) actor.wrapper.removeFromParent()
         continue
@@ -377,8 +392,7 @@ export function cast(scene, people) {
       wrapper.visible = true
       if (!p.seated && (p.room || p.welcome || p.activity === 'guard')) {
         actor.restYaw ??= p.yaw
-        const difference =
-          (p.talking ? Math.atan2(p.x - player[0], p.z - player[1]) : actor.restYaw) - p.yaw
+        const difference = (p.talking ? Math.atan2(p.x - player[0], p.z - player[1]) : actor.restYaw) - p.yaw
         p.yaw += Math.atan2(Math.sin(difference), Math.cos(difference)) * (1 - Math.exp(-dt * 6))
       }
       wrapper.rotation.y = p.yaw + Math.PI

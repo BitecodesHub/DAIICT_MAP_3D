@@ -35,7 +35,15 @@ function index(rings, top) {
   }
   for (const [k, edges] of rows) {
     if (!bands.has(k)) bands.set(k, [])
-    bands.get(k).push({ top, edges })
+    let left = Infinity,
+      right = -Infinity
+    for (const edge of edges) {
+      const start = edge.x + (k - edge.z) * edge.slope
+      const end = start + edge.slope
+      left = Math.min(left, start, end)
+      right = Math.max(right, start, end)
+    }
+    bands.get(k).push({ top, edges, left: left - 1e-6, right: right + 1e-6 })
   }
 }
 function prepare() {
@@ -53,7 +61,8 @@ function prepare() {
 }
 export function surfaceHeight(x, z) {
   if (!bands.size) prepare()
-  for (const { top, edges } of bands.get(Math.floor(z)) || []) {
+  for (const { top, edges, left, right } of bands.get(Math.floor(z)) || []) {
+    if (x < left || x > right) continue
     let hit = false
     for (const edge of edges) {
       if (edge.z > z !== edge.v > z && x < edge.x + (z - edge.z) * edge.slope) hit = !hit

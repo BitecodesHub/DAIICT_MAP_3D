@@ -19,9 +19,7 @@ function walkway(path) {
 export const paths = [...data.paths.map(walkway), ...routes.links.map((pts) => ({ pts, link: true }))]
 // A tagged entrance in a through-passage locates the public threshold.
 // The doors into the rooms sit on its sides, outside the walking lane.
-const passageTags = new Set([
-  13013299953, 13013299954, 13013299955, 13013299986, 13013300087, 13013300173,
-])
+const passageTags = new Set([13013299953, 13013299954, 13013299955, 13013299986, 13013300087, 13013300173])
 export const passageMouths = []
 export const doors = []
 // Retain source geometry and use the current handbook's designation.
@@ -64,6 +62,7 @@ export function nearestDoor([x, z], heading) {
   for (const door of doors) {
     const dx = x - door.x,
       dz = z - door.z
+    if (Math.abs(dx) > 5.65 || Math.abs(dz) > 5.65) continue
     const distance = Math.hypot(dx, dz)
     if (distance > 5.65) continue
     // Prefer the doorway in front of the visitor where two entrances share a landing.
@@ -79,7 +78,33 @@ export function nearestDoor([x, z], heading) {
 export const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1])
 export const center = (pts) =>
   [0, 1].map((k) => (Math.max(...pts.map((p) => p[k])) + Math.min(...pts.map((p) => p[k]))) / 2)
+// Index fixed map geometry once. Narrow-phase tests below retain the original
+// polygon and segment equations, including through-passages and holes.
+function grid() {
+  const cells = new Map()
+  const key = (i, j) => i * 65536 + j
+  return {
+    insert(item, left, top, right, bottom) {
+      for (let i = Math.floor(left / 16); i <= Math.floor(right / 16); i++)
+        for (let j = Math.floor(top / 16); j <= Math.floor(bottom / 16); j++) {
+          const k = key(i, j)
+          if (!cells.has(k)) cells.set(k, [])
+          cells.get(k).push(item)
+        }
+    },
+    at(x, z) {
+      return cells.get(key(Math.floor(x / 16), Math.floor(z / 16)))
+    },
+  }
+}
+const campusX = boundary.map((p) => p[0]),
+  campusZ = boundary.map((p) => p[1])
+const west = Math.min(...campusX),
+  east = Math.max(...campusX)
+const north = Math.min(...campusZ),
+  south = Math.max(...campusZ)
 export function inside([x, z], pts) {
+  if (pts === boundary && (x < west || x > east || z < north || z > south)) return false
   let hit = false
   for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
     const [a, b] = pts[i],
@@ -174,6 +199,7 @@ const solids = [
   ...buildings.filter((b) => !b.roof && b.name !== 'OAT'),
   ...areas.filter((a) => a.kind === 'water'),
 ]
+const buildingsByCell = grid()
 for (const b of solids) {
   const [x, z] = center(b.pts)
   b.bounds = [
@@ -182,6 +208,8 @@ for (const b of solids) {
     Math.max(...b.pts.map((p) => Math.abs(p[0] - x))) + 0.2,
     Math.max(...b.pts.map((p) => Math.abs(p[1] - z))) + 0.2,
   ]
+  const [, , w, h] = b.bounds
+  buildingsByCell.insert(b, x - w, z - h, x + w, z + h)
 }
 export function blocked(p, camera = false) {
   const [x, z] = p
@@ -189,15 +217,17 @@ export function blocked(p, camera = false) {
   if (entrance !== undefined) return entrance
   if (Math.abs(x - stageX) < 8.33 && Math.abs(z - (stageZ - 0.59)) < 0.44) return true
   if (!inside(p, boundary)) return true
-  return solids.some(
-    ({ pts, name, kind, bounds: [a, b, w, h], holes }) =>
-      !(camera && kind === 'water') &&
-      Math.abs(x - a) < w &&
-      Math.abs(z - b) < h &&
-      !inPassage(name, x, z) &&
-      inside(p, pts) &&
-      !holes?.some((r) => inside(p, r)),
-  )
+  return !!buildingsByCell
+    .at(x, z)
+    ?.some(
+      ({ pts, name, kind, bounds: [a, b, w, h], holes }) =>
+        !(camera && kind === 'water') &&
+        Math.abs(x - a) < w &&
+        Math.abs(z - b) < h &&
+        !inPassage(name, x, z) &&
+        inside(p, pts) &&
+        !holes?.some((r) => inside(p, r)),
+    )
 }
 export function landing(p, unavailable = blocked) {
   if (!unavailable(p)) return [...p]
@@ -224,17 +254,33 @@ export const places = [
       entrances: b.doors,
     })),
 ]
+const roadsByCell = grid()
+const segments = []
+for (const path of paths) {
+  for (let i = 1; i < path.pts.length; i++) {
+    const [a, b] = path.pts[i - 1],
+      [c, d] = path.pts[i]
+    const u = c - a,
+      v = d - b,
+      radius = path.road ? 3.4 : 1.2
+    const segment = { a, b, u, v, lengthSq: u * u + v * v || 1, radius }
+    segments.push(segment)
+    const r = radius + 1
+    roadsByCell.insert(
+      segment,
+      Math.min(a, c) - r,
+      Math.min(b, d) - r,
+      Math.max(a, c) + r,
+      Math.max(b, d) + r,
+    )
+  }
+}
 export function nearRoad([x, z], margin) {
-  for (const path of paths) {
-    const threshold = (path.road ? 3.4 : 1.2) + margin
-    for (let i = 1; i < path.pts.length; i++) {
-      const [a, b] = path.pts[i - 1],
-        [c, d] = path.pts[i]
-      const u = c - a,
-        v = d - b,
-        t = Math.max(0, Math.min(1, ((x - a) * u + (z - b) * v) / (u * u + v * v || 1)))
-      if ((a + t * u - x) ** 2 + (b + t * v - z) ** 2 < threshold ** 2) return true
-    }
+  const nearby = Math.abs(margin) <= 1 ? roadsByCell.at(x, z) : segments
+  if (!nearby) return false
+  for (const { a, b, u, v, radius, lengthSq } of nearby) {
+    const t = Math.max(0, Math.min(1, ((x - a) * u + (z - b) * v) / lengthSq))
+    if ((a + t * u - x) ** 2 + (b + t * v - z) ** 2 < (radius + margin) ** 2) return true
   }
   return false
 }

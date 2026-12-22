@@ -42,7 +42,7 @@ npm run test:release
 npm audit
 ```
 
-To measure cold mobile startup on a simulated 10 Mbps connection after a build, run `npm run test:startup`. For extended checks, run `npm run test:soak` and `npm run test:tls` (the latter requires Caddy and OpenSSL). Use `npm run test:walkthrough` to check the generated campus and `node scripts/rooms-load.mjs` after a build to check multiplayer delivery on loopback.
+To measure cold and repeat mobile startup on a simulated 10 Mbps connection after a build, run `npm run test:startup`. For extended checks, run `npm run test:soak` and `npm run test:tls` (the latter requires Caddy and OpenSSL). Use `npm run test:walkthrough` to check the generated campus and `node scripts/rooms-load.mjs` after a build to check multiplayer delivery on loopback.
 
 Run `npm test` for geometry, walking, motion, queue, order, quality and room protocol checks. Run `npm run test:browser` with Chrome installed to build and exercise the production server in two isolated browser contexts using synthetic microphone inputs. The browser script uses a temporary loopback port.
 
@@ -63,6 +63,10 @@ WebRTC voice connects directly by default. Network firewalls or NAT can prevent 
 - Search **Food Court** on the map for the [outdoor counters and huts](docs/food-court.md). Walk up to a stall on foot and press E or tap **View menu**. You can also search by outlet or sample dish.
 - Face a free chair, stool or bench and press E or tap **Sit down**. The outdoor food court also has open spots across from diners. Move or use E to stand again. The minimap follows your current floor. Blue strips indicate doors, blue steps indicate stairs and the green strip marks the exit.
 - Open settings to return to the entrance or change lighting, shadows and labels. Automatic lighting follows India Standard Time.
+
+## Media delivery
+
+Use `npm run build` for deployment. The Vite build and release packer derive the same directory name from the content of all models, textures and motion files. The packer verifies every animation sample against the source. Serve the HTML with revalidation and keep the immutable cache headers for `/assets/`. For a source texture change, run `node scripts/previews.mjs` with cwebp installed to regenerate the small embedded first-frame textures. Full-resolution maps stream into the existing materials.
 
 ## People and motion
 

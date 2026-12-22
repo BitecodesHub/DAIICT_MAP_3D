@@ -1,4 +1,4 @@
-# DAIICT Map public deployment · 21 December 2026
+# DAIICT Map public deployment · 22 December 2026
 
 [Public site](https://daiict-map-3d.vercel.app/) · [Source](https://github.com/BitecodesHub/DAIICT_MAP_3D) · [Entrance audit](docs/entrances.md)
 
@@ -27,16 +27,18 @@ From the source checkout, install dependencies with npm ci, install Chrome and r
 
 | Check | Result and scope |
 |---|---|
-| Regression suite | 47 passed. Includes terrain, gates, stairs, movement, seat conflicts, directions, orders and room validation. |
+| Regression suite | 51 passed. Includes terrain, gates, stairs, movement, seat conflicts, directions, orders and room validation. |
 | Generated scene | 51 footprints, 106 furnished room groups, 3,055 seats and 588 bedroom approaches. Checked stair returns, 45 door round trips, 132 room visits including repeats, and 65 planned routes with 2,866 trunk and 786 prop collision points. |
 | Browser journeys | Chrome 159, WebKit 27.2 and Firefox 162 passed profile setup, walking, camera, multiplayer room, navigation, Resource Centre and KK Café checks. Chrome also covered two clients, synthetic voice, pickup, zoom, touch input, failed downloads and WebGL recovery. |
 | Layout and accessibility | Five states checked at 12 viewport sizes from 320 × 568 to 1920 × 1080. Automated axe scans found no violations in eight desktop and five touch states. These scans cannot establish assistive technology usability. |
 | Room server | Ten local rooms of six clients each received all 18,000 expected peer pose deliveries over 60 updates per sender. Health probes succeeded. This is a short loopback test. |
-| Packaging | Verified motion decoding, model headers, required textures, HTTP headers, cache revalidation, compression and a clean dependency audit. Eligible compressed resources total about 817 KiB in Brotli, down from 2,104 KiB. Other assets are additional. |
+| Packaging | Verified motion decoding, model headers, required textures, HTTP headers, cache revalidation, compression and a clean dependency audit. The versioned animation bank transfers about 220 KiB with Brotli, down from 471 KiB. Every decoded sample is compared with its source at build time. |
 
-### Cold start on a shaped connection
+### Mobile loading and rendering checks
 
-Run `npm run test:startup` after building. Desktop Chrome emulates a 390 × 844 touch viewport, 10 Mbps down, 5 Mbps up, 85 ms latency and reduced motion against the local server. The previous build enabled entry at 5.23 s and displayed the gate HUD at 7.02 s. The optimized build enabled entry at 3.67 s and displayed the gate HUD at 4.41 s. Running other graphics tests concurrently raised the latter to 6.64 s. Resource transfers through network idle fell from 26,504 KiB to 18,139 KiB. The test checks for duplicate critical transfers and a 20 MiB budget. Actual devices, CDN paths and interaction timing will vary.
+Run `npm run test:startup` after building. Desktop Chrome emulates a 390 × 844 touch viewport, 10 Mbps down, 5 Mbps up, 85 ms latency and reduced motion against the local server. The previous release enabled entry at 3.67 s and displayed the gate HUD at 4.41 s. An optimized run took 2.05 s and 2.65 s respectively. A repeat visit with a populated HTTP cache took 0.43 s and 1.33 s. No campus media crossed the network on the repeat visit. The first visit still transferred about 17.5 MiB through network idle, most of it in the background. Cache eviction, bandwidth and device speed affect these numbers.
+
+In a separate Chrome test, a 390 × 844 viewport at device scale 2 and 3× CPU throttling used High quality and daylight. During 100 frames of camera turns at each location, median renderer draw calls fell from 289 to 186 at the gate, 332 to 235 at the food court and 180 to 126 by the pond. Reported median triangles fell by 32–39%. These are workload measurements. Frame intervals varied and did not consistently improve on the test computer. Physical phone GPU, battery and thermal performance remain unverified.
 
 The texture pack decreased from 17,242 to 7,571 KiB at the original dimensions. Separately, the gate texture now delivers only the 240 rows around the sampled surfaces. All 288,000 pixels in that strip matched the original PNG when decoded in Chrome. A separate instrumented Chrome run at 1280 × 720 on High sampled about 60 frame callbacks per second over short 30-frame windows. After three Resource Centre round trips, the last two gate samples both showed 278 geometries, 580 textures and 70 programs. This measures local renderer counters. Sustained frame pacing, GPU memory use and thermal limits on phones remain unverified.
 
