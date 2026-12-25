@@ -261,7 +261,7 @@ export function grove(scene, batches3D) {
       last.copy(camera.position)
       if (petals) {
         let offset = 0
-        const r = [60, 96, 146][quality]
+        const r = [60, 146, 180][quality]
         for (const [i, { x, z }] of flowers.entries()) {
           if ((last.x - x) ** 2 + (last.z - z) ** 2 > r * r) continue
           for (const [buffer, source, n] of [
@@ -279,7 +279,7 @@ export function grove(scene, batches3D) {
         fill(
           detailMeshes[i],
           items.filter(
-            ([x, z]) => (x - last.x) ** 2 + (z - last.z) ** 2 + last.y ** 2 < [480, 1200, 2400][quality],
+            ([x, z]) => (x - last.x) ** 2 + (z - last.z) ** 2 + last.y ** 2 < [480, 2400, 3600][quality],
           ),
           true,
         ),

@@ -125,12 +125,13 @@ test('Mapped level counts on unnamed blocks and both parking gables survive impo
   )
 })
 
-import { qualityControl } from '../src/view.js'
-test('Adaptive graphics starts conservatively on constrained devices and retains manual control', () => {
-  const changes = []
-  const quality = qualityControl((level) => changes.push(level), 0)
-  quality.select('auto')
-  quality.select('high')
-  quality.select('auto')
-  assert.deepEqual(changes, [0, 2, 0])
+import * as graphicsView from '../src/view.js'
+test('High graphics retains more pixels than the previous quality budget', () => {
+  const { renderRatio } = graphicsView
+  const high = renderRatio(390, 844, 3, 2)
+  const low = renderRatio(390, 844, 3, 1)
+  assert.equal(high, 2.5)
+  assert.equal(low, 1.65)
+  assert.ok(renderRatio(3840, 2160, 2, 2) ** 2 * 3840 * 2160 <= 9_000_001)
+  assert.equal(renderRatio(800, 600, 1, 2), 1)
 })

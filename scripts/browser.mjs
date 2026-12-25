@@ -165,7 +165,7 @@ try {
     await p.click('#entry button[type=submit]')
     await p.click('#settings')
     await p.selectOption('#lighting', 'day')
-    await p.selectOption('#quality', mobile ? 'low' : 'high')
+    await p.locator('#quality').setChecked(!mobile)
     await p.click('#close')
     return p
   }

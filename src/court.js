@@ -46,7 +46,7 @@ const iron = '#49423d',
   milk = '#ece8dc'
 function shop(site, { add, scene, sign }) {
   const { width: w, yaw: r, name, kind, number } = site
-  function part(x, y, z, width, h, d, color, type = 'paint', roll = 0) {
+  function part(x, y, z, width, h, d, color, type = 'enamel', roll = 0) {
     const [a, b] = at(site, x, z)
     add(type, a, y, b, width, h, d, color, r, 0, roll)
   }
@@ -104,14 +104,21 @@ function shop(site, { add, scene, sign }) {
     // Open-front cooler and product rows.
     part(left, 1.71, 0.73, 0.762, 1.25, 0.584, kind === 'dairy' ? '#2467ae' : '#b32d29')
     part(left, 1.644, 1.021, 0.656, 1.01, 0.023, '#202e33')
+    for (const side of [-1, 1]) {
+      part(left + side * 0.352, 1.68, 1.046, 0.035, 1.18, 0.063, '#bdc5c4')
+      part(left + side * 0.33, 1.65, 1.098, 0.018, 0.27, 0.031, '#777f80')
+    }
+    part(left, 2.215, 1.05, 0.7, 0.061, 0.069, '#c6cbca')
+    part(left, 1.105, 1.05, 0.7, 0.055, 0.069, '#a2aaaa')
     for (let j = 0; j < 3; j++) {
       part(left, 1.163 + j * 0.326, 1.102, 0.672, 0.021, 0.175, '#c1cecc')
       for (let i = -2; i <= 2; i++) {
         const x = left + i * 0.117,
           y = 1.28 + j * 0.326
         part(x, y, 1.11, 0.081, 0.209, 0.08, [milk, '#dda746', '#a93727', '#517674'][j], 'disk')
-        part(x, y + 0.12, 1.11, 0.046, 0.053, 0.046, '#eeeeea', 'disk')
-        part(x, y + 0.02, 1.11, 0.084, 0.079, 0.084, ['#3889ab', '#ae3021', milk][j], 'disk')
+        part(x, y + 0.105, 1.11, 0.081, 0.032, 0.081, '#b9c7bd', 'bottleShoulder')
+        part(x, y + 0.132, 1.11, 0.043, 0.035, 0.043, '#e2e5df', 'disk')
+        part(x, y + 0.009, 1.11, 0.084, 0.079, 0.084, ['#3889ab', '#ae3021', milk][j], 'bottleLabel')
       }
     }
     part(left, 2.138, 1.11, 0.646, 0.012, 0.08, '#e9ffff', 'bulb')
@@ -182,6 +189,9 @@ function shop(site, { add, scene, sign }) {
   if (kind === 'coffee' || kind === 'nescafe') {
     part(0.34, 1.49, 0.862, 0.91, 0.84, 0.49, iron)
     part(0.34, 1.64, 1.17, 0.89, 0.31, 0.23, steel)
+    part(0.34, 1.087, 1.12, 0.91, 0.047, 0.39, '#626d70')
+    for (let i = -6; i <= 6; i++)
+      part(0.34 + i * 0.062, 1.113, 1.27, 0.024, 0.008, 0.12, '#293235')
     for (const x of [0.13, 0.55]) {
       for (let i = -1; i <= 1; i++)
         part(x + i * 0.07, 1.683, 1.291, 0.038, 0.032, 0.024, i === 0 ? '#ef5641' : '#dbded8')

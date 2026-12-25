@@ -26,7 +26,7 @@ try {
   await p.click('.enter')
   await p.click('#settings')
   await p.selectOption('#lighting', 'day')
-  await p.selectOption('#quality', 'high')
+  await p.locator('#quality').check()
   await p.click('#close')
   await p.evaluate(() => {
     window.lost = 0

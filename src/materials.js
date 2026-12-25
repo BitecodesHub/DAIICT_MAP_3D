@@ -145,10 +145,10 @@ export function addRelief(mat, name) {
   }
   return mat
 }
-export function materialDetail(enabled) {
+export function materialDetail() {
   for (const { mat, name } of textured) {
-    mat.normalScale.setScalar(enabled ? relief[name] : 0)
-    mat.normalMap = enabled ? texture(name + '_nor_gl') : neutral
+    mat.normalScale.setScalar(relief[name])
+    mat.normalMap = texture(name + '_nor_gl')
   }
 }
 export function contactShadows(trunks, buildings, lamps) {
@@ -285,7 +285,7 @@ export function surface(name, meters, gain, vertexColors = false) {
   const map = name.isTexture ? name : texture(name)
   map.wrapS = map.wrapT = T.RepeatWrapping
   map.colorSpace = T.SRGBColorSpace
-  map.anisotropy = 6
+  map.anisotropy = 12
   const mat = relief[name]
     ? addRelief(new T.MeshPhongMaterial({ map, vertexColors, shininess: 12, specular: 0x101010 }), name)
     : new T.MeshLambertMaterial({ map, vertexColors })

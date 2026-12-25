@@ -95,7 +95,7 @@ try {
       await page.click('#settings')
       assert.ok(await page.isChecked('#calm'))
       await page.selectOption('#lighting', 'sunset')
-      await page.selectOption('#quality', 'medium')
+      await page.locator('#quality').uncheck()
       await a11y('settings')
       await page.click('#close')
       await page.keyboard.down('w')

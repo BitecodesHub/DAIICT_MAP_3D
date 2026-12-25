@@ -16,33 +16,19 @@ export function cameraReach(x, z, yaw, pitch, desired, obstructed) {
   return desired
 }
 
-// Use sustained frame times so loading a building doesn't downshift quality.
-export function qualityControl(onChange, initial = 2) {
-  let level = 2,
-    auto = true,
-    sum = 0,
-    frames = 0,
-    fast = 0
-  function change(next) {
-    level = next
-    sum = frames = fast = 0
-    onChange(level)
-  }
+// Graphics stays at the selected preset until the visitor changes it.
+export function qualityControl(onChange) {
   return {
     select(mode) {
-      auto = mode === 'auto'
-      change(auto ? initial : mode === 'low' ? 0 : mode === 'medium' ? 1 : 2)
-    },
-    sample(ms) {
-      if (!auto || ms <= 0 || ms > 450) return
-      sum += ms
-      frames++
-      if (sum < 2400 || frames < 10) return
-      const mean = sum / frames
-      sum = frames = 0
-      fast = mean < 21 ? fast + 1 : 0
-      if (mean > 33 && level > 0) change(level - 1)
-      else if (fast >= 4 && level < 2) change(level + 1)
+      onChange(mode === 'low' ? 1 : 2)
     },
   }
+}
+
+// Low retains the previous high-detail drawing budget. High uses a larger
+// buffer where the display and GPU can benefit from it.
+export function renderRatio(width, height, deviceRatio, level) {
+  const pixels = level === 2 ? 9_000_000 : 3_200_000
+  const limit = level === 2 ? 2.5 : 1.65
+  return Math.min(deviceRatio || 1, limit, Math.sqrt(pixels / Math.max(1, width * height)))
 }

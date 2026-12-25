@@ -23,7 +23,7 @@ Run `npm run build` for the static site in `dist/` and `npm run preview` to serv
 - Walk up to the front of a pink path bench, face it and use **E** to sit or stand.
 - Approach any of the nine outdoor food stalls, face the counter and press **E**. Select an item, wait for the pickup message, then press **E** again to collect it. Select **Find a seat** to walk to the garden tables. Face a free outdoor seat, sit with **E** and select **Eat** or **Drink**. Orders are simulated, free and private to each visit.
 - Press **P** to create a room or join one with its ten-character code. Green initials on the campus map mark other visitors outside. Both people must enable voice to speak to each other. Moving away, changing buildings or leaving ends nearby audio. Switching tabs turns off your microphone.
-- **Settings → Graphics** defaults to Adaptive. High detail and Balanced use additional surface relief. Battery saver limits pixels, nearby foliage and shadows. The camera retracts and shifts to a forward view in tight spaces.
+- **Settings → High graphics quality** defaults to on. Turn it off for the previous high-detail rendering budget. The selection is saved on this device. The camera retracts and shifts to a forward view in tight spaces.
 - Eight recurring characters follow fictional class, food, study and residential routes based on the selected lighting period. Other walkers, classroom occupants and diners are locally simulated. Individual menu items, schedules and positions are illustrative.
 - The campus uses modeled geometry and photo-based surface maps. A measured multi-angle photogrammetry survey is still needed to verify exact shapes and dimensions.
 

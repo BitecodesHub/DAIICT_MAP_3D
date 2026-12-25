@@ -60,18 +60,15 @@ test('Camera retracts before narrow obstacles on either side and leaves clear vi
     6,
   )
 })
-test('Adaptive rendering ignores interruptions and has recovery hysteresis', () => {
+test('Graphics presets change only when explicitly selected', () => {
   const changes = []
   const quality = qualityControl((v) => changes.push(v))
-  quality.sample(900)
-  for (let i = 0; i < 100; i++) quality.sample(50)
-  assert.deepEqual(changes, [1, 0])
-  for (let i = 0; i < 600; i++) quality.sample(16)
-  assert.deepEqual(changes, [1, 0, 1])
   quality.select('high')
-  for (let i = 0; i < 150; i++) quality.sample(100)
-  assert.deepEqual(changes, [1, 0, 1, 2])
+  quality.select('low')
+  quality.select('high')
+  assert.deepEqual(changes, [2, 1, 2])
 })
+
 test('Time-of-day itineraries use actual simulator destinations', () => {
   const names = new Set([...places, ...outlets].map((p) => p.name))
   assert.equal(period(13), 'lunch')

@@ -26,7 +26,7 @@ import {
   LocateFixed,
 } from 'lucide'
 import { campusSound } from './sound.js'
-import { cameraReach, qualityControl } from './view.js'
+import { cameraReach, qualityControl, renderRatio } from './view.js'
 import { campusSun } from './sun.js'
 import { skyDome, atmosphere, materialDetail, streamSurfaces } from './materials.js'
 import * as T from 'three'
@@ -157,14 +157,7 @@ function resize() {
   camera.aspect = innerWidth / innerHeight
   camera.updateProjectionMatrix()
   const level = atmosphere.quality.value
-  const budget = [900000, 1600000, 3200000][level]
-  renderer.setPixelRatio(
-    Math.min(
-      devicePixelRatio,
-      [1, 1.25, 1.65][level],
-      Math.sqrt(budget / Math.max(1, innerWidth * innerHeight)),
-    ),
-  )
+  renderer.setPixelRatio(renderRatio(innerWidth, innerHeight, devicePixelRatio, level))
   renderer.setSize(innerWidth, innerHeight, false)
 }
 resize()
@@ -184,28 +177,28 @@ const occupied = spatialIndex(trunks, posts)
 const guide = guidance(scene, trunks, posts)
 const walkPaths = pedestrians(scene, (x, z) => occupied(x, z) || !gate.allows(x, z, ''), trunks, posts)
 const sky = skyDome(scene, charactersReady)
-const limitedDevice =
-  navigator.connection?.saveData || navigator.deviceMemory <= 4 || navigator.hardwareConcurrency <= 4
-const initialQuality = limitedDevice ? 0 : matchMedia('(pointer:coarse)').matches ? 1 : 2
 const quality = qualityControl((level) => {
   atmosphere.quality.value = level
   resize()
-  materialDetail(level > 0)
-  const size = level === 0 ? 1024 : 2048
+  materialDetail()
+  const size = Math.min(renderer.capabilities.maxTextureSize, level === 2 ? 4096 : 2048)
   if (size !== sun.shadow.mapSize.x) {
     sun.shadow.mapSize.set(size, size)
     sun.shadow.map?.dispose()
     sun.shadow.map = null
     renderer.shadowMap.needsUpdate = true
   }
-}, initialQuality)
+})
 const graphics = $('#quality')
-graphics.value = readSaved('graphics', 'auto')
-if (!graphics.value) graphics.value = 'auto'
-graphics.onchange = () => {
-  save('graphics', JSON.stringify(graphics.value))
-  quality.select(graphics.value)
+graphics.checked = readSaved('graphics', 'high') !== 'low'
+function applyGraphics() {
+  quality.select(graphics.checked ? 'high' : 'low')
 }
+graphics.onchange = () => {
+  save('graphics', JSON.stringify(graphics.checked ? 'high' : 'low'))
+  applyGraphics()
+}
+applyGraphics()
 const calm = $('#calm')
 calm.checked = readSaved('calm', matchMedia('(prefers-reduced-motion: reduce)').matches)
 calm.onchange = () => save('calm', JSON.stringify(calm.checked))
@@ -630,7 +623,7 @@ $('#entry').onsubmit = (e) => {
   $('#hud').hidden = false
   playing = true
   streamPeople()
-  quality.select(graphics.value)
+  applyGraphics()
   frameId = requestAnimationFrame(frame)
   lastUpdate = -500
   soundscape()
@@ -845,7 +838,7 @@ function move(dt) {
   root.visible = !firstPerson && !seated
   if (Math.abs(x - sun.target.position.x) > 40 || Math.abs(z - sun.target.position.z) > 40) shadows()
   if (
-    atmosphere.clock.value - lastShadow >= [0.13, 0.066, 0.033][atmosphere.quality.value] &&
+    atmosphere.clock.value - lastShadow >= [0.13, 0.033, 0.025][atmosphere.quality.value] &&
     (speed ||
       length ||
       Math.abs(turn) > 0.01 ||
@@ -939,7 +932,7 @@ function frameCamera(dt) {
 let previous = performance.now(),
   lastUpdate = -500
 // Save battery when the player is reading the scene. Input wakes the
-// camera immediately. Never feed capped frame intervals to adaptive quality.
+// camera immediately.
 let lastActive = 0
 for (const event of ['pointerdown', 'pointermove', 'wheel', 'keydown', 'focus'])
   window.addEventListener(
@@ -959,7 +952,6 @@ function frame(now) {
     frameId = requestAnimationFrame(frame)
     return
   }
-  if (!idle && !modal.open && flight === 1) quality.sample(now - previous)
   previous = now
   if (!playing) return
   if (!modal.open) move(dt)

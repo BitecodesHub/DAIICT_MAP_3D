@@ -41,7 +41,7 @@ export function pondSurface(scene, pond) {
   water.onBeforeRender = function (renderer, scene, camera, ...args) {
     const now = atmosphere.clock.value
     if (
-      now - last < [0.12, 0.065, 0.033][atmosphere.quality.value] &&
+      now - last < [0.12, 0.033, 0.025][atmosphere.quality.value] &&
       camera.position.distanceToSquared(eye) < 0.04 &&
       camera.quaternion.angleTo(direction) < 0.05
     )

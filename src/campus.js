@@ -44,7 +44,7 @@ export function sign(text, width, height, bg = '#172941', ink = '#fff6dd', sub =
   }
   const texture = new T.CanvasTexture(c)
   texture.colorSpace = T.SRGBColorSpace
-  texture.anisotropy = 4
+  texture.anisotropy = 12
   return new T.Mesh(
     new T.PlaneGeometry(width, height),
     new T.MeshBasicMaterial({ map: texture, side: T.DoubleSide }),
@@ -58,7 +58,28 @@ export function buildCampus(scene) {
   const posts = []
   const lawn = surface('grass_ground', 4.2, [2.15, 4.15, 2.2], true)
   const stone = surface('grey_plaster_02', 8.6, [3.6, 4.0, 4.85], true)
+  // Printed wraps and enamel give the counter fittings a readable close-up finish.
+  const wrap = document.createElement('canvas')
+  wrap.width = 256
+  wrap.height = 128
+  const ink = wrap.getContext('2d')
+  ink.fillStyle = '#ffffff'
+  ink.fillRect(0, 0, 256, 128)
+  ink.fillStyle = '#777777'
+  for (const y of [8, 15, 105, 113]) ink.fillRect(0, y, 256, 3)
+  ink.font = 'bold 15px Arial'
+  ink.textAlign = 'center'
+  for (const x of [64, 192]) {
+    ink.fillText('200 ml', x, 58)
+    for (let j = 0; j < 4; j++) ink.fillRect(x - 28, 68 + j * 6, 56 - j * 5, 2)
+  }
+  const wrapMap = new T.CanvasTexture(wrap)
+  wrapMap.colorSpace = T.SRGBColorSpace
+  wrapMap.anisotropy = 8
   const finishes = {
+    enamel: new T.MeshPhongMaterial({ shininess: 26, specular: 0x30393c }),
+    bottleShoulder: new T.MeshPhongMaterial({ shininess: 32, specular: 0x333333 }),
+    bottleLabel: new T.MeshPhongMaterial({ map: wrapMap, shininess: 12, specular: 0x161616 }),
     wood: surface(courtTexture('wood'), 1.32, [1.53, 1.79, 2.14]),
     sheet: new T.MeshPhongMaterial({
       transparent: true,
@@ -85,6 +106,9 @@ export function buildCampus(scene) {
     trunk: new T.CylinderGeometry(0.38, 0.5, 1, 7),
     disk: new T.CylinderGeometry(0.5, 0.5, 1, 24),
 
+    enamel: new T.BoxGeometry(),
+    bottleShoulder: new T.CylinderGeometry(0.26, 0.5, 1, 16),
+    bottleLabel: new T.CylinderGeometry(0.5, 0.5, 1, 16),
     wood: new T.BoxGeometry(),
     sheet: new T.BoxGeometry(),
     net: new T.BoxGeometry(),
