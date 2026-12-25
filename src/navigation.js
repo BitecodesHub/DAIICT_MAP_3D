@@ -1,6 +1,6 @@
 import { mapControls } from './map-view.js'
 import { arrivals } from './routes.js'
-import { courtStair, courtDestinations, huts, outlets } from './food.js'
+import { courtStair, courtDestinations, gardenTables, outlets } from './food.js'
 import { gateArrival } from './gate.js'
 import { readSaved, save } from './storage.js'
 import canopy from './canopy.json'
@@ -62,10 +62,12 @@ export function setupMap(teleport, enter, guide, walk, live) {
   }
   for (const p of paths) if (!p.road) trace(p.pts, '#a6b9bc', 1.6)
   ctx.fillStyle = '#beae95'
-  for (const [x, z] of huts) {
-    ctx.beginPath()
-    ctx.arc(x, z, 3.5, 0, Math.PI * 2)
-    ctx.fill()
+  for (const [x, z, yaw] of gardenTables) {
+    ctx.save()
+    ctx.translate(x, z)
+    ctx.rotate(-yaw)
+    ctx.fillRect(-1.2, -1.04, 2.4, 2.08)
+    ctx.restore()
   }
   for (const { x, z, yaw, width } of outlets) {
     ctx.save()
@@ -87,7 +89,7 @@ export function setupMap(teleport, enter, guide, walk, live) {
       if (place.name === 'Food Court')
         return Math.min(
           d,
-          ...huts.map((h) => dist(position, h)),
+          ...gardenTables.map((h) => dist(position, h)),
           ...outlets.slice(0, -1).map((s) => dist(position, s.arrival)),
         )
       if (place.name === 'Ground' && inside(position, place.pts)) return 0
@@ -274,7 +276,7 @@ export function setupMap(teleport, enter, guide, walk, live) {
       }
     }
     if (marker) return go(arrival(marker))
-    if (huts.some((h) => dist(p, h) < 5)) return go(courtDestinations[0])
+    if (gardenTables.some((h) => dist(p, h) < 5)) return go(courtDestinations[0])
     const building = places.find((b) => b.pts && inside(p, b.pts))
     if (building) go(arrival(building))
     else if (inside(p, boundary)) teleport(p)

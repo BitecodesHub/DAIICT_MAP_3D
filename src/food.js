@@ -37,7 +37,6 @@ export function terraceBlocked(x, z) {
   if (!court) return false
   if (
     Math.hypot(x - fountain[0], z - fountain[1]) < 2.08 ||
-    huts.some(([a, b]) => Math.hypot(a - x, b - z) < 1.575) ||
     courtPosts.some(([a, b]) => (a - x) ** 2 + (b - z) ** 2 < 0.43 ** 2)
   )
     return true
@@ -58,6 +57,7 @@ export function terraceSeat([x, z], yaw) {
   let choice,
     best = 1.59
   for (const frame of tables) {
+    if (gardenTables.some(([a, b]) => a === frame.x && b === frame.z)) continue
     const depth = local(frame, x, z)[1]
     const side = Math.sign(depth)
     const [u, v] = at(frame, side * 0.42, side * 0.823)
@@ -72,7 +72,7 @@ export function terraceSeat([x, z], yaw) {
     }
   }
   if (inCourt(x, z))
-    for (const seat of hutSeats) {
+    for (const seat of gardenSeats) {
       const dx = x - seat.x,
         dz = z - seat.z,
         d = Math.hypot(dx, dz)
@@ -124,10 +124,10 @@ export const outlets = [
   stall(middle, 3, 4.35, 'Juice', ['Fresh fruit', 'Fruit juice', 'Sugarcane juice'], 'juice'),
   stall([...cafe[0], ...cafe[1]], 6.8, 5.55, 'Nescafé', ['Hot coffee', 'Cold coffee'], 'nescafe'),
 ]
-export const huts = [
-  [-299.85, -14.05],
-  [-289.55, -16.3],
-  [-282.95, -13.02],
+export const gardenTables = [
+  [-299.85, -14.05, 0],
+  [-289.55, -16.3, 0],
+  [-282.95, -13.02, 0],
 ]
 export const fountain = [-265.15, -10.15]
 // The photograph establishes the alignment, not exact dimensions. Fit the
@@ -139,6 +139,7 @@ export const shade = [
   { x: sx, z: sz, w: 7.3, d: 6.1, yaw: row.yaw, fanRows: [0] },
 ]
 for (const u of [-1.7, 1.7]) terrace.push([...at(shade[1], u, 0), row.yaw - Math.PI / 2])
+terrace.push(...gardenTables)
 const tables = terrace.map(tableFrame)
 // Limit low branches to the clear space outside the dining roofs.
 export function underRoof(x, z, margin = 0) {
@@ -153,11 +154,6 @@ export function underRoof(x, z, margin = 0) {
     shade.some((cover) => {
       const [a, b] = local(cover, x, z)
       return Math.abs(a) < cover.w / 2 + margin && Math.abs(b) < cover.d / 2 + margin
-    }) ||
-    huts.some(([a, b]) => {
-      const u = Math.abs(x - a),
-        v = Math.abs(z - b)
-      return Math.max(u, u * 0.5 + v * Math.cos(Math.PI / 6)) < 3.61 * Math.cos(Math.PI / 6) + margin
     })
   )
 }
@@ -212,7 +208,7 @@ export function courtStair(x, z) {
   }
 }
 export const courtDestinations = [
-  { name: 'Food Court · Huts', arrival: [-293.9, -8.9], yaw: -0.39 },
+  { name: 'Food Court · Garden tables', arrival: [-293.9, -8.9], yaw: -0.39 },
   {
     name: 'Food Court · Steps',
     arrival: stairPoint(-1.95),
@@ -234,25 +230,13 @@ export const courtDestinations = [
     ].join(' '),
   })),
 ]
-export const hutSeats = huts.flatMap(([x, z]) =>
-  Array.from({ length: 6 }, (_, i) => {
-    const yaw = (i * Math.PI) / 3
-    return {
-      x: x + Math.sin(yaw) * 1.03,
-      z: z + Math.cos(yaw) * 1.03,
-      y: 0.033,
-      yaw,
-      occupied: i === 1 || i === 3,
-    }
+export const gardenSeats = gardenTables.flatMap(([x, z, yaw]) =>
+  [-1, 1].map((side) => {
+    const [a, b] = at({ x, z, yaw }, side * 0.42, side * 0.823)
+    return { x: a, z: b, y: 0.033, yaw: yaw + (side > 0 ? 0 : Math.PI), occupied: side > 0 }
   }),
 )
 export const courtPosts = [
-  ...huts.flatMap(([x, z]) =>
-    Array.from({ length: 6 }, (_, i) => [
-      x + Math.sin((i * Math.PI) / 3) * 2.97,
-      z + Math.cos((i * Math.PI) / 3) * 2.97,
-    ]),
-  ),
   ...shade.flatMap((cover) =>
     [-1, 1].flatMap((i) =>
       [-1, 1].map((j) => at(cover, i * (cover.w / 2 - 0.2), j * (cover.d / 2 - 0.2))),

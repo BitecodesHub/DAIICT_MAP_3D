@@ -1,6 +1,6 @@
 import previews from './first-frame.json' with { type: 'json' }
 import { media } from './media.js'
-import { terrace, huts, courtPosts, at, outlets } from './food.js'
+import { terrace, courtPosts, at, outlets } from './food.js'
 import * as T from 'three'
 
 // Retry transient image errors without replacing the texture object already
@@ -173,7 +173,7 @@ export function contactShadows(trunks, buildings, lamps) {
     fade(x, z, 1.5 * size, 0.64)
   }
   // Ground contact beneath the frames, concrete post bases and serving ledge.
-  for (const [x, z, yaw = 0] of [...terrace, ...huts]) {
+  for (const [x, z, yaw = 0] of terrace) {
     fade(x, z, 1.86, 0.43)
     for (const side of [-1, 1]) fade(...at({ x, z, yaw }, side * 0.9, 0), 0.82, 0.35)
   }

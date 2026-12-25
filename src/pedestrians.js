@@ -4,7 +4,7 @@ import { footZ, nearWicket } from './gate.js'
 import { buildings, paths, groundHeight, dist } from './ground.js'
 import { identity, population } from './people.js'
 import { cycleLength } from './motion.js'
-import { at, tableFrame, hutSeats, outlets, terrace } from './food.js'
+import { at, tableFrame, gardenSeats, gardenTables, outlets, terrace } from './food.js'
 // Leave a clear doorstep at the canteen.
 export function walkingRoute(pts) {
   const [x, z] = pts.at(-1)
@@ -128,7 +128,10 @@ export function traffic(occupied) {
           p.moving = false
           p.speed = 0
         }
-        const next = Math.max(0.48, Math.min(length - 0.48, p.travel + (p.moving ? dt * p.speed * p.dir : 0)))
+        const next = Math.max(
+          0.48,
+          Math.min(length - 0.48, p.travel + (p.moving ? dt * p.speed * p.dir : 0)),
+        )
         let [cx, cz, u, v] = point(p.travel, 0)
         // Make space on the far side of the path before stopping to greet a visitor.
         // In the wicket the offset tapers to zero and the walker backs out instead.
@@ -143,7 +146,8 @@ export function traffic(occupied) {
               ? -0.77
               : 0.77
             : 0.42 * p.dir
-        const change = Math.min(dt * (giveSpace ? 1.2 : 0.85), Math.abs(lane - side)) * Math.sign(lane - side)
+        const change =
+          Math.min(dt * (giveSpace ? 1.2 : 0.85), Math.abs(lane - side)) * Math.sign(lane - side)
         let passed = false
         for (const off of p.moving
           ? [side + change, side, side + p.dir * dt * 0.94, side - p.dir * dt * 0.94]
@@ -225,6 +229,7 @@ export function traffic(occupied) {
     2,
   )
   for (const table of terrace) {
+    if (gardenTables.includes(table)) continue
     const frame = tableFrame(table)
     for (const [i, s] of [-1, 1].entries()) {
       const id = people.length
@@ -239,7 +244,7 @@ export function traffic(occupied) {
       })
     }
   }
-  for (const seat of hutSeats) {
+  for (const seat of gardenSeats) {
     if (seat.occupied) people.push({ ...identity(people.length, 'meal'), ...seat, seated: true })
   }
   // Diners across a table take turns speaking and listening.
@@ -391,8 +396,12 @@ export function residents(rooms, rise, building) {
     for (const [i, seat] of contents.seats.entries()) {
       if (!seat.occupied) continue
       const prof =
-        kind === 'mealRoom' || kind === 'faculty' || kind === 'admin' || (kind === 'reading' && i % 8 === 0)
-      const job = kind === 'dorm' ? 'revision' : prof && !canteen && kind !== 'reading' ? 'office' : activity
+        kind === 'mealRoom' ||
+        kind === 'faculty' ||
+        kind === 'admin' ||
+        (kind === 'reading' && i % 8 === 0)
+      const job =
+        kind === 'dorm' ? 'revision' : prof && !canteen && kind !== 'reading' ? 'office' : activity
       add(job, prof, { ...seat, y: seat.y + base, seated: true })
     }
   }

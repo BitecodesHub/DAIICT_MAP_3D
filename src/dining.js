@@ -69,20 +69,17 @@ export function dining(scene, modal, walk) {
         ['Maybe later', bye],
       ])
     if (current.collected)
-      return page(
-        'You’re carrying ' + current.item + '. Face an empty bench or hut seat and choose Sit down.',
+      return page('You’re carrying ' + current.item + '. Face an empty bench and choose Sit down.', [
+        ['Walk to the garden tables', () => walk(courtDestinations[0])],
         [
-          ['Walk to the huts', () => walk(courtDestinations[0])],
-          [
-            'Discard item',
-            () => {
-              clear()
-              bye()
-            },
-          ],
-          ['Back', bye],
+          'Discard item',
+          () => {
+            clear()
+            bye()
+          },
         ],
-      )
+        ['Back', bye],
+      ])
     const ready = meal.state() === 'ready'
     if (!ready) pendingMenu = { shop, page, bye, current }
     const choices = []

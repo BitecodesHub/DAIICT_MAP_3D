@@ -12,8 +12,8 @@ import {
   courtDestinations,
   courtPosts,
   fountain,
-  huts,
-  hutSeats,
+  gardenTables,
+  gardenSeats,
   outlets,
   terrace,
   tableFrame,
@@ -41,8 +41,8 @@ test('Every outdoor counter has a clear map arrival and a front-facing menu', ()
   for (const door of doors) assert.equal(counterAt(door.arrival, door.yaw), undefined)
 })
 
-test('Hut seats, table tops, posts and fountain agree with the collision layer', () => {
-  for (const seat of hutSeats) {
+test('Garden table seats, table tops, posts and fountain agree with the collision layer', () => {
+  for (const seat of gardenSeats) {
     const approach = at(seat, 0, 0.85)
     assert.ok(!terraceBlocked(...approach))
     assert.ok(terraceBlocked(seat.x, seat.z))
@@ -50,8 +50,8 @@ test('Hut seats, table tops, posts and fountain agree with the collision layer',
     if (seat.occupied) assert.notEqual(selected, seat)
     else assert.equal(selected, seat)
   }
-  for (const p of [...courtPosts, ...huts, fountain]) assert.ok(terraceBlocked(...p))
-  for (const p of huts)
+  for (const p of [...courtPosts, ...gardenTables, fountain]) assert.ok(terraceBlocked(...p))
+  for (const p of gardenTables)
     assert.ok(
       paving.gravel.some(([outer, ...holes]) => inside(p, outer) && !holes.some((h) => inside(p, h))),
     )
@@ -61,7 +61,7 @@ test('The same open area reaches every stand and each free bench without crossin
   const probes = [
     ...outlets.map((s) => s.arrival),
     stairPoint(run + 0.49),
-    ...hutSeats.filter((s) => !s.occupied).map((s) => at(s, 0, 0.85)),
+    ...gardenSeats.filter((s) => !s.occupied).map((s) => at(s, 0, 0.85)),
     ...terrace
       .filter(([, z]) => z < 5)
       .flatMap((table) => [-1, 1].map((sign) => at(tableFrame(table), sign * 0.42, sign * 1.54))),
@@ -119,7 +119,9 @@ test('Shelter edges leave clearance for mapped tree trunks', () => {
 })
 
 test('Counter and table placements keep seats clear of the serving ledge', () => {
-  const tables = terrace.filter((t) => t[2] !== undefined)
+  const tables = terrace.filter(
+    (t) => t[2] !== undefined && Math.abs(Math.cos(t[2] - outlets[2].yaw)) < 1e-8,
+  )
   assert.equal(tables.length, 2)
   for (const table of tables) {
     const frame = tableFrame(table)

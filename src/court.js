@@ -1,18 +1,6 @@
 import { atmosphere } from './materials.js'
-import { thali } from './landmarks.js'
 import * as T from 'three'
-import {
-  at,
-  stairPoint,
-  steps,
-  run,
-  outlets,
-  huts,
-  shade,
-  courtPosts,
-  fountain,
-  hutSeats,
-} from './food.js'
+import { at, stairPoint, steps, run, outlets, shade, courtPosts, fountain } from './food.js'
 
 // Repeatable material grain only. All furniture positions are in food.js.
 export function courtTexture(kind) {
@@ -243,133 +231,66 @@ function shop(site, { add, scene, sign }) {
     }
 }
 
-// Six curved fabric panels tensioned between the cap and perimeter truss.
-function shelter(x, z, { scene, add, box, board }) {
-  const positions = [],
-    frame = '#929993'
-  const polar = (a, r, y) => [x + r * Math.sin(a), y, z + r * Math.cos(a)]
-  const panels = 12
-  for (let i = 0; i < 6; i++) {
-    const a = (i * Math.PI) / 3,
-      mid = a + Math.PI / 6
-    const vertex = (j, k) => {
-      const t = j / panels,
-        f = k / panels,
-        angle = a + (Math.PI * f) / 3
-      const r = ((0.14 + 3.47 * t) * Math.cos(Math.PI / 6)) / Math.cos(angle - mid)
-      return polar(angle, r, 3.51 + 1.62 * (1 - t) ** 2 - 0.16 * t * Math.sin(Math.PI * f))
-    }
-    for (let j = 0; j < panels; j++)
-      for (let k = 0; k < panels; k++) {
-        const p = vertex(j, k),
-          q = vertex(j + 1, k + 1)
-        positions.push(...p, ...vertex(j + 1, k), ...q, ...p, ...q, ...vertex(j, k + 1))
-      }
-    for (const h of [3.04, 3.31]) box(...polar(mid, 2.57, h), 3.02, 0.045, 0.043, frame, mid)
-    for (const d of [-0.99, 0, 0.99]) {
-      const [u, , v] = polar(mid, 2.57, 3.18)
-      box(u + d * Math.cos(mid), 3.18, v - d * Math.sin(mid), 0.033, 0.254, 0.031, frame, mid)
-    }
-    const [cx, , cz] = polar(mid, 2.57, 3.18)
-    for (let k = 0; k < 6; k++) {
-      const offset = (k - 2.5) * 0.495
-      box(
-        cx + Math.cos(mid) * offset,
-        3.18,
-        cz - Math.sin(mid) * offset,
-        0.559,
-        0.027,
-        0.028,
-        frame,
-        mid,
-        0,
-        k % 2 ? 0.5 : -0.5,
-      )
-    }
-    for (let k = 0; k < panels; k++) {
-      const [u, y1, v] = vertex(k, 0),
-        [u2, y2, v2] = vertex(k + 1, 0)
-      const dr = Math.hypot(u2 - u, v2 - v)
+// Curved translucent green shade fabric seen in the student cafeteria tour.
+function awning(cover, { add, scene }) {
+  const { w, d, yaw } = cover
+  const half = d / 2
+  const height = (v) => 3.51 + 0.88 * (1 - (v / half) ** 2)
+  const positions = []
+  const point = (u, v) => {
+    const [x, z] = at(cover, u, v)
+    return [x, height(v), z]
+  }
+  const divisions = 16
+  for (let j = 0; j < divisions; j++) {
+    const a = -half + (d * j) / divisions
+    const b = -half + (d * (j + 1)) / divisions
+    const p = point(-w / 2, a),
+      q = point(w / 2, a)
+    const r = point(w / 2, b),
+      s = point(-w / 2, b)
+    positions.push(...p, ...q, ...r, ...p, ...r, ...s)
+    for (let i = -2; i <= 2; i++) {
+      const u = ((w - 0.4) * i) / 4
+      const [x, y1, z] = point(u, a)
+      const [x2, y2, z2] = point(u, b)
       add(
         'paint',
-        (u + u2) / 2,
-        (y1 + y2) / 2,
-        (v + v2) / 2,
-        Math.hypot(dr, y2 - y1) + 0.006,
-        0.025,
-        0.032,
-        '#8d8878',
-        a - Math.PI / 2,
+        (x + x2) / 2,
+        (y1 + y2) / 2 - 0.045,
+        (z + z2) / 2,
+        Math.hypot(b - a, y2 - y1) + 0.012,
+        0.055,
+        0.047,
+        '#697667',
+        yaw - Math.PI / 2,
         0,
-        Math.atan2(y2 - y1, dr),
+        Math.atan2(y2 - y1, b - a),
       )
     }
-    box(...polar(a, 1.49, 3.285), 0.053, 0.07, 3.01, frame, a)
   }
   const geo = new T.BufferGeometry()
   geo.setAttribute('position', new T.Float32BufferAttribute(positions, 3))
   geo.computeVertexNormals()
-  const fabric = new T.Mesh(geo, new T.MeshLambertMaterial({ color: '#e5d7bc', side: T.DoubleSide }))
-  fabric.castShadow = fabric.receiveShadow = true
-  scene.add(fabric)
-  add('disk', x, 5.16, z, 0.273, 0.28, 0.273, '#545754')
-  add('petal', x, 5.302, z, 0.49, 0.22, 0.49, '#999992')
-  add('bulb', x, 3.213, z, 0.35, 0.088, 0.35, '#fff4d6')
-  // Clip each board to the hexagonal tabletop, preserving the plank seams.
-  const edge = 0.72
-  const halfWidth = (dz) => (2 * edge - Math.abs(dz)) / Math.sqrt(3)
-  for (let i = -6; i < 6; i++) {
-    const a = i * 0.12 + 0.0015,
-      b = a + 0.117
-    board(
-      [
-        [x - halfWidth(a), z + a],
-        [x + halfWidth(a), z + a],
-        [x + halfWidth(b), z + b],
-        [x - halfWidth(b), z + b],
-      ],
-      i % 2 ? '#86593c' : '#906247',
-    )
+  const mesh = new T.Mesh(
+    geo,
+    new T.MeshLambertMaterial({
+      color: '#269b66',
+      transparent: true,
+      opacity: 0.54,
+      depthWrite: false,
+      side: T.DoubleSide,
+    }),
+  )
+  scene.add(mesh)
+  for (let j = 0; j <= 8; j++) {
+    const v = -half + (d * j) / 8
+    const [x, z] = at(cover, 0, v)
+    add('paint', x, height(v) - 0.038, z, w, 0.036, 0.033, '#657461', yaw)
   }
-  for (let i = 0; i < 6; i++) {
-    const a = (i * Math.PI) / 3
-    const bar = (r, y, w, h, d, color, type = 'paint') => add(type, ...polar(a, r, y), w, h, d, color, a)
-    bar(0.68, 0.71, 0.826, 0.108, 0.065, '#654232')
-    bar(0.57, 0.409, 0.084, 0.673, 0.09, '#583e32')
-    bar(0.79, 0.066, 0.079, 0.082, 0.81, '#583e32')
-    bar(1.041, 0.254, 0.08, 0.374, 0.089, '#583e32')
-    bar(1.041, 0.424, 0.854, 0.053, 0.046, '#583e32')
-    for (const s of [-1, 1]) bar(1.041 + s * 0.09, 0.479, 1.03 + s * 0.1, 0.057, 0.17, '#906348', 'wood')
-  }
-}
-function awning(cover, { add }) {
-  const { w, d, yaw } = cover
-  const rise = 0.88,
-    half = d / 2,
-    ridge = 3.51 + rise
-  const span = Math.hypot(half, rise)
-  // Put the pitched member on local X before applying yaw. Three's XYZ
-  // Euler order would otherwise tilt the entire ridge on the diagonal.
-  function rail(u, v, y, length, height, width, roll = 0, colour = steel, type = 'paint') {
-    const [x, z] = at(cover, u, v)
-    add(type, x, y, z, length, height, width, colour, yaw - Math.PI / 2, 0, roll)
-  }
-  rail(0, 0, ridge, 0.091, 0.079, w, 0, '#41615c')
   for (const side of [-1, 1]) {
-    const pitch = -side * Math.atan2(rise, half)
-    rail(0, (side * half) / 2, ridge - rise / 2, span, 0.017, w, pitch, '#187852', 'net')
-    const rows = Math.ceil(half / 0.405)
-    for (let i = 1; i <= rows; i++)
-      rail(0, (side * half * i) / rows, ridge - 0.052 - (rise * i) / rows, 0.034, 0.036, w, 0, '#4a6259')
-    for (let i = -5; i <= 5; i++) {
-      const u = ((w - 0.4) * i) / 10
-      rail(u, (side * half) / 2, ridge - 0.085 - rise / 2, span, 0.052, 0.044, pitch)
-      if (i % 5) continue
-      rail(u, (side * half) / 2, 3.38, half, 0.057, 0.051)
-      rail(u, (side * half) / 4, 3.62, span / 2, 0.044, 0.046, -pitch)
-      if (side === 1) rail(u, 0, 3.84, 0.048, 0.93, 0.05)
-    }
-    rail(0, (side * half) / 2, 3.315, 0.097, 0.068, 1.46, 0, '#fffde8', 'bulb')
+    const [x, z] = at(cover, 0, side * (half - 0.2))
+    add('bulb', x, 3.32, z, 1.46, 0.068, 0.097, '#fffde8', yaw)
   }
 }
 function water({ add, bush, scene }) {
@@ -423,11 +344,6 @@ function water({ add, bush, scene }) {
 export function buildCourt(tools) {
   const { add, posts, box } = tools
   for (const site of outlets) shop(site, tools)
-  for (const [x, z] of huts) shelter(x, z, tools)
-  for (const seat of hutSeats)
-    if (seat.occupied) {
-      thali(add, ...at(seat, 0, -0.613))
-    }
   for (const cover of shade) awning(cover, tools)
   for (const [x, z] of courtPosts) {
     add('disk', x, 1.79, z, 0.087, 3.51, 0.087, steel)
@@ -442,8 +358,8 @@ export function buildCourt(tools) {
     for (let i = 0; i < n; i++) tools.bush(x + 0.49 * i, 0.29, z + Math.sin(i * 0.26) * 0.32, 0.78)
   }
   for (const [x, z, color] of [
-    [-280, -15.96, '#19564c'],
-    [-280, -15.22, '#e4ac22'],
+    [-280, -15.96, '#247e54'],
+    [-280, -15.22, '#287ab0'],
     [-263.4, -6.1, '#daa123'],
   ]) {
     posts.push([x, z])
@@ -543,7 +459,10 @@ function weatherShed({ add }) {
 function ceilingFans({ scene, add }) {
   const centers = shade.flatMap((cover) =>
     cover.fanRows.flatMap((j) =>
-      [-1, 1].map((i) => [...at(cover, i * cover.w * 0.245, j * cover.d * 0.246), j ? 3.765 : 4.245]),
+      [-1, 1].map((i) => [
+        ...at(cover, i * cover.w * 0.245, j * cover.d * 0.246),
+        3.51 + 0.88 * (1 - (j * 0.492) ** 2) - 0.06,
+      ]),
     ),
   )
   const rotors = new T.InstancedMesh(
@@ -588,7 +507,6 @@ function ceilingFans({ scene, add }) {
 function courtLighting(scene) {
   const fixtures = [
     ...outlets.map((s) => at(s, 0, 2.1)),
-    ...huts,
     ...shade.flatMap((cover) => cover.fanRows.map((row) => at(cover, 0, row * 1.95))),
   ].map(([x, z]) => new T.Vector3(x, 2.92, z))
   const pool = Array.from({ length: 4 }, () => {
